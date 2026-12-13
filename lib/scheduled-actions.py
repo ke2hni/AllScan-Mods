@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Patch staged AllScan v1.06 files for grouped and editable schedules.
+# AllScan Mods v1.99 compatibility update, 2026-12-13T18:05:02-05:00 by KE2HNI.
+"""Patch staged AllScan v1.06 and v1.08 files for grouped and editable schedules.
 
 AllScan Mods v1.97; created by KE2HNI; 2026-11-22T18:42:43-05:00.
 Schedule layout update v1.98; updated by KE2HNI; 2026-11-22T20:35:36-05:00.
@@ -163,7 +164,12 @@ css_rules = css_marker + "\n.schedHelp {margin:0 0 8px;font-size:0.85em;color:#d
 if css_marker_old in css:
     css = replace_once(css, css_old, css_rules, "v1.97 schedule layout styles")
 elif css_marker not in css:
-    css = replace_once(css, ".schedWarn {margin-bottom:8px;", css_rules, "schedule CSS anchor")
+    # v1.08 splits the warning rule across lines. Preserve its formatting.
+    anchor = ".schedWarn {margin-bottom:8px;"
+    if anchor not in css:
+        anchor = ".schedWarn {\nmargin-bottom:8px;"
+        css_rules = css_rules.replace(".schedWarn {margin-bottom:8px;", anchor)
+    css = replace_once(css, anchor, css_rules, "schedule CSS anchor")
 
 
 for p, data in zip((api_path, view_path, js_path, css_path), (api, view, js, css)):

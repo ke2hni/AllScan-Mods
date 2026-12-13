@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AllScan Mods v1.99 compatibility update, 2026-12-13T18:05:02-05:00 by KE2HNI.
 """Add v1.93 editable per-favorite Description support without changing TouchGUI controls."""
 from pathlib import Path
 import re
@@ -40,9 +41,11 @@ def patch_favs(source: str) -> str:
             "$favs[$i] = (object)['node'=>$m[0], 'label'=>$label, 'cmd'=>$c, 'descriptionOverride'=>$favoriteDescriptionOverrides[$m[0]] ?? null];",
             "favorite object builder",
         )
-        row = "\t\t$favList[] = [$n, $f->node, $name, $desc, $loc, NBSP, NBSP, $editName];"
+        # Keep all statistics cells, including Keyed on v1.08.
+        stats = "NBSP, NBSP, NBSP" if "$loc, NBSP, NBSP, NBSP," in source else "NBSP, NBSP"
+        row = f"\t\t$favList[] = [$n, $f->node, $name, $desc, $loc, {stats}, $editName];"
         if row not in source:
-            row = "\t\t$favList[] = [$n, $f->node, $name, $desc, $loc, NBSP, NBSP, $name];"
+            row = row.replace("$editName", "$name")
         source = replace_once(
             source,
             row,

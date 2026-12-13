@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AllScan Mods v1.99 compatibility update, 2026-12-13T18:05:02-05:00 by KE2HNI.
 """Keep the shared Favorites editor label call-sign-free and easy to read."""
 from pathlib import Path
 import sys
@@ -87,6 +88,10 @@ def main() -> None:
         favs = favs.replace("$editName = substr($name, 0, 33);", "$editName = substr($name, 0, 50);")
     old_fav_row = "$favList[] = [$n, $f->node, $name, $desc, $loc, NBSP, NBSP, $name];"
     new_fav_row = "$favList[] = [$n, $f->node, $name, $desc, $loc, NBSP, NBSP, $editName];"
+    # Keep the extra Keyed slot before the hidden editor value in v1.08.
+    if "$loc, NBSP, NBSP, NBSP," in favs:
+        old_fav_row = old_fav_row.replace("$loc,", "$loc, NBSP,")
+        new_fav_row = new_fav_row.replace("$loc,", "$loc, NBSP,")
     if old_fav_row in favs:
         favs = replace_once(favs, old_fav_row, new_fav_row, "the v1.04 Favorites editor data value")
     elif new_fav_row not in favs:
@@ -183,6 +188,9 @@ def main() -> None:
         raise SystemExit("ERROR: Existing v1.43 Favorites guidance style is incomplete.")
 
     if label_style not in css:
+        # v1.08 uses one declaration per line for the same label style.
+        if label_style_old not in css:
+            label_style_old = ".favEditPanel label {\ndisplay:block;\nmargin-top:7px;\ncolor:#edc;\n}"
         if label_style_old not in css:
             raise SystemExit("ERROR: Existing Favorites field-label style is unexpected.")
         css = replace_once(css, label_style_old, label_style, "the stock Favorites field-label style")

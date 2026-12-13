@@ -19,12 +19,12 @@ def write(path: Path, value: str) -> None:
 def main() -> None:
     for installer in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         text = (ROOT / installer).read_text(encoding="utf-8")
-        assert "TouchGUI activity colors mod version: v1.35" in text
-        assert "apply_touchgui_favorite_labels_live" in text
-        assert "TOUCHGUI_FAVORITE_LABEL_PATCH" in text
-        assert 'Favorites editor helper text v1.25.' in text
-        assert 'Favorites editor field labels v1.29.' in text
-        assert "before-touchgui-labels-" in text
+        # v1.99 detects the retired label format without reinstalling its helper.
+        assert "TouchGUI activity colors mod version: v1.99" in text
+        assert "previous_favorite_label_mod_present" in text
+        assert "favoriteEditTouchguiLabel" in text
+        assert "apply_touchgui_favorite_labels_live" not in text
+        assert "apply_favorite_editor_label_live" in text
 
     with tempfile.TemporaryDirectory(prefix="touchgui-favorite-labels-") as temp:
         root = Path(temp)
