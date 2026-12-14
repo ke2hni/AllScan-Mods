@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v1.99
+# TouchGUI activity colors mod version: v2.00
+# AllScan v1.09 compatibility update: 2026-12-13T19:05:05-05:00 by KE2HNI.
 # AllScan v1.08 compatibility update: 2026-12-13T18:05:02-05:00, updated by KE2HNI.
 # AllScan v1.06 compatibility update: 2026-11-19T16:53:00-05:00; updated by KE2HNI.
 # AllScan v1.06 schedule enhancements update: 2026-11-22T18:42:43-05:00; updated by KE2HNI.
@@ -68,18 +69,52 @@ ensure_allscan_current() {
         echo "ERROR: apt-get is required to install AllScan automatically." >&2
         exit 1
     }
+    # Check one GitHub snapshot before backups or official updater changes.
+    local installer_dir installer current_version backup_path preserved_backup timestamp pre_update_backup
+    command -v curl >/dev/null 2>&1 || apt-get install -y curl
+    command -v python3 >/dev/null 2>&1 || apt-get install -y python3
+    installer_dir=$(mktemp -d /tmp/allscan-installer.XXXXXX)
+    installer=$installer_dir/AllScanInstallUpdate.php
+    # Capture the private temporary path before the function's local variables expire.
+    trap "rm -rf -- '$installer_dir'" EXIT
+    curl -fsSL --retry 3 https://github.com/davidgsd/AllScan/archive/refs/heads/main.zip -o "$installer_dir/main.zip"
+    python3 - "$installer" <<'PY'
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+target = Path(sys.argv[1])
+with zipfile.ZipFile(target.with_name("main.zip")) as archive:
+    common = archive.read("AllScan-main/include/common.php")
+    versions = re.findall(rb'^\$AllScanVersion = "v([0-9.]+)";', common, re.M)
+    if len(versions) != 1 or versions[0] not in (b"1.08", b"1.09"):
+        found = "v" + versions[0].decode() if len(versions) == 1 else "unknown"
+        sys.exit(f"ERROR: Unreviewed upstream AllScan {found}. Stopped before replacing AllScan.")
+    if archive.testzip() is not None:
+        sys.exit("ERROR: Damaged upstream ZIP. AllScan left in place.")
+    updater = archive.read("AllScan-main/AllScanInstallUpdate.php").decode()
+    print("Checked upstream AllScan v" + versions[0].decode())
+
+# Use the reviewed local ZIP even if main advances while the user answers prompts.
+download = """execCmd("wget -q '$url'")"""
+if updater.count(download) != 1:
+    sys.exit("ERROR: Unrecognized updater download step. AllScan left in place.")
+updater = updater.replace(download, "copy(__DIR__ . '/main.zip', $fname)")
+target.write_text(updater, encoding="utf-8")
+PY
+
     command -v php >/dev/null 2>&1 || {
         echo "Installing PHP and AllScan prerequisites..."
         apt-get update
         apt-get install -y php php-sqlite3 php-curl unzip avahi-daemon asl3-tts
     }
 
-    command -v curl >/dev/null 2>&1 || apt-get install -y curl
-    local installer_dir installer current_version backup_path preserved_backup timestamp pre_update_backup
+    php -l "$installer" >/dev/null
     if [[ $missing == false ]]; then
         current_version=$(sed -nE 's/^\$AllScanVersion = "(v[0-9.]+)";.*/\1/p' "$ALLSCAN_DIR/include/common.php")
-        # Preserve the modded v1.06 tree and any backup David's updater would replace.
-        if [[ $current_version == v1.01 || $current_version == v1.06 ]]; then
+        # Preserve modded v1.06 and v1.08 trees plus any backup the updater would replace.
+        if [[ $current_version == v1.01 || $current_version == v1.06 || $current_version == v1.08 ]]; then
             timestamp=$(date +%Y%m%d-%H%M%S)
             pre_update_backup=$ALLSCAN_DIR.before-update-$current_version-$timestamp
             [[ ! -e $pre_update_backup ]] || {
@@ -106,15 +141,6 @@ ensure_allscan_current() {
         fi
     fi
 
-    installer_dir=$(mktemp -d /tmp/allscan-installer.XXXXXX)
-    installer=$installer_dir/AllScanInstallUpdate.php
-    if ! curl -fsSL --retry 3 \
-        https://raw.githubusercontent.com/davidgsd/AllScan/main/AllScanInstallUpdate.php \
-        -o "$installer"; then
-        rm -rf -- "$installer_dir"
-        echo "ERROR: Could not download David's current AllScan updater." >&2
-        exit 1
-    fi
     if ! chmod 755 "$installer"; then
         rm -rf -- "$installer_dir"
         echo "ERROR: Could not prepare David's AllScan updater." >&2
@@ -137,6 +163,7 @@ ensure_allscan_current() {
         exit 1
     fi
     rm -rf -- "$installer_dir"
+    trap - EXIT
 
     for required_file in "${required[@]}"; do
         [[ -f $required_file ]] || {
@@ -236,8 +263,8 @@ done
 allscan_version=$(sed -nE 's/^\$AllScanVersion = "(v[0-9.]+)";.*/\1/p' "$COMMON_FILE")
 case "$allscan_version" in
     v1.01) ;;
-    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08) [[ -f $SIMPLE_INDEX_FILE && -f $SIMPLE_JS_FILE ]] || { echo "ERROR: Required TouchGUI files are missing. No files changed." >&2; exit 1; }; [[ -f $FAVS_UTILS_FILE ]] || { echo "ERROR: Required AllScan file not found: $FAVS_UTILS_FILE" >&2; exit 1; }; [[ -f $SIMPLE_CSS_FILE ]] || { echo "ERROR: Required AllScan file not found: $SIMPLE_CSS_FILE" >&2; exit 1; } ;;
-    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
+    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08|v1.09) [[ -f $SIMPLE_INDEX_FILE && -f $SIMPLE_JS_FILE ]] || { echo "ERROR: Required TouchGUI files are missing. No files changed." >&2; exit 1; }; [[ -f $FAVS_UTILS_FILE ]] || { echo "ERROR: Required AllScan file not found: $FAVS_UTILS_FILE" >&2; exit 1; }; [[ -f $SIMPLE_CSS_FILE ]] || { echo "ERROR: Required AllScan file not found: $SIMPLE_CSS_FILE" >&2; exit 1; } ;;
+    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08-v1.09; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
 esac
 
 # PR #37 upstream integration guard. Check the complete feature set rather than
@@ -479,8 +506,8 @@ schedule_actions_legacy_present() {
 }
 
 apply_scheduled_actions_live() {
-    # Both reviewed schedule releases use the same API.
-    [[ $allscan_version == v1.06 || $allscan_version == v1.08 ]] || return 0
+    # The reviewed schedule releases use the same API.
+    [[ $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 ]] || return 0
     [[ -f $SCHEDULE_API_FILE ]] || { echo "ERROR: Required AllScan schedule API not found: $SCHEDULE_API_FILE" >&2; return 1; }
     [[ -f $SCHEDULE_ACTIONS_PATCH ]] || { echo "ERROR: Schedule-actions mod helper is missing: $SCHEDULE_ACTIONS_PATCH" >&2; return 1; }
     if schedule_actions_present; then
@@ -663,6 +690,14 @@ apply_touchgui_activity_live() {
 # v1.08 removed CSS history comments and added Keyed before Rx% and LCnt.
 # Validate the current styles, data positions and stock or modified editor row.
 upstream_v108_features_present() {
+    # The v1.09 closure exports inline handlers and fits each TouchGUI card separately.
+    if [[ $allscan_version == v1.09 ]]; then
+        grep -Fq 'function fitChannelCard(button)' "$SIMPLE_JS_FILE" &&
+        grep -Fq 'Object.assign(window, {' "$JS_FILE" &&
+        grep -Fq 'function schedPost(data, cb)' "$JS_FILE" || return 1
+    else
+        grep -Fq 'function fitTouchguiCardText()' "$SIMPLE_JS_FILE" || return 1
+    fi
     grep -Fq 'sortFavStats(5); return false;">Keyed' "$INDEX_FILE" &&
     grep -Fq 'sortFavStats(6); return false;">Rx%' "$INDEX_FILE" &&
     grep -Fq 'sortFavStats(7); return false;">LCnt' "$INDEX_FILE" &&
@@ -680,7 +715,6 @@ upstream_v108_features_present() {
     grep -Fq 'id="autodiscBtn"' "$SIMPLE_INDEX_FILE" &&
     grep -Fq 'grid-template-columns:auto 1fr auto;' "$SIMPLE_CSS_FILE" &&
     grep -Fq 'function updateChannelActivity(stats)' "$SIMPLE_JS_FILE" &&
-    grep -Fq 'function fitTouchguiCardText()' "$SIMPLE_JS_FILE" &&
     grep -Fq 'activity.rxPct' "$SIMPLE_JS_FILE" &&
     grep -Fq 'activity.linkCnt' "$SIMPLE_JS_FILE" &&
     grep -Fq '.channel-stats {' "$SIMPLE_CSS_FILE" &&
@@ -731,18 +765,18 @@ if [[ $allscan_version == v1.06 ]] && ! upstream_v106_features_present; then
     echo "ERROR: AllScan v1.06 did not match the reviewed PR #37 and PR #38 feature layout. No Mods patches or backups made. Review the upstream files before proceeding." >&2
     exit 1
 fi
-# Stop unrecognized v1.08 layouts before the legacy patch path.
-if [[ $allscan_version == v1.08 ]] && ! upstream_v108_features_present; then
-    echo "ERROR: Unexpected AllScan v1.08 Favorites or TouchGUI layout. No Mods applied." >&2
+# Stop unrecognized Keyed layouts before the legacy patch path.
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 ]] && ! upstream_v108_features_present; then
+    echo "ERROR: Unexpected AllScan $allscan_version Favorites or TouchGUI layout. No Mods applied." >&2
     exit 1
 fi
-if [[ $allscan_version == v1.08 ]] || upstream_features_present; then
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 ]] || upstream_features_present; then
     echo "AllScan already includes the integrated enhancements (PR #37). Applying/checking the shared Favorites editor label."
     apply_scheduled_actions_live
     apply_favorite_editor_label_live
     apply_favorites_name_auto_width_live
     apply_favorite_description_live
-    if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 ]]; then
+    if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 ]]; then
         echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."
     else
         echo "Checking the independent TouchGUI activity, statistics, and card-layout features."

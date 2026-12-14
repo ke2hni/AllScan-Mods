@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# AllScan Mods v1.99 compatibility update, 2026-12-13T18:05:02-05:00 by KE2HNI.
-"""Patch staged AllScan v1.06 and v1.08 files for grouped and editable schedules.
+# AllScan Mods v2.00 compatibility update, 2026-12-13T19:05:05-05:00 by KE2HNI.
+"""Patch staged AllScan v1.06, v1.08 and v1.09 files for grouped and editable schedules.
 
 AllScan Mods v1.97; created by KE2HNI; 2026-11-22T18:42:43-05:00.
 Schedule layout update v1.98; updated by KE2HNI; 2026-11-22T20:35:36-05:00.
@@ -127,6 +127,12 @@ function schedEdit(e) {
 }
 '''
     js = js[:start] + js_marker + "\n" + replacement + js[end:]
+    # v1.09 uses $() and exports only named handlers for the PHP buttons.
+    modern = "Object.assign(window, {" in js
+    if modern:
+        js = js.replace("$('schedNode').value = rnode.value.trim();", "document.getElementById('schedNode').value = rnode.value.trim();")
+        js = js.replace("$('scheduleModal').hidden = true;", "document.getElementById('scheduleModal').hidden = true;")
+        js = replace_once(js, "scheduleBackdrop, addSchedule});", "scheduleBackdrop, saveSchedule, schedCancelEdit});", "schedule handler exports")
     js = replace_once(js, "function openScheduleDialog() {\n\tdocument.getElementById('schedNode').value = rnode.value.trim();", "function openScheduleDialog() {\n\tschedResetForm();\n\tdocument.getElementById('schedNode').value = rnode.value.trim();", "schedule dialog open handler")
     js = replace_once(js, "function closeScheduleDialog() {\n\tdocument.getElementById('scheduleModal').hidden = true;\n}", "function closeScheduleDialog() {\n\tdocument.getElementById('scheduleModal').hidden = true;\n\tschedResetForm();\n}\nfunction schedCancelEdit() {\n\tschedResetForm();\n\tdocument.getElementById('schedNode').value = rnode.value.trim();\n\tdocument.getElementById('schedMsg').textContent = '';\n}", "schedule dialog close handler")
     old_add = '''function addSchedule() {
@@ -141,6 +147,18 @@ function schedEdit(e) {
 \t\t+ '&node=' + node + '&time=' + document.getElementById('schedTime').value
 \t\t+ '&days=' + days.join(',') + '&perm=' + document.getElementById('schedPerm').checked
 \t\t+ '&autodisc=' + document.getElementById('schedAutodisc').checked, schedRender);
+}'''
+    # Match the refactored object-based submit handler exactly before replacing it.
+    if modern:
+        old_add = '''function addSchedule() {
+	const days = Array.from(document.querySelectorAll('.schedDay')).filter(c => c.checked).map(c => c.value);
+	const node = $('schedNode').value.trim();
+	if(!/^[0-9]{1,7}$/.test(node)) {
+		alert('Enter a valid node number.');
+		return;
+	}
+	schedPost({action: 'add', action2: $('schedAction').value, node: node, time: $('schedTime').value,
+		days: days.join(','), perm: $('schedPerm').checked, autodisc: $('schedAutodisc').checked}, schedRender);
 }'''
     new_add = '''function saveSchedule() {
 \tvar days = [];

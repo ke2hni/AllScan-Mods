@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v1.99
+# TouchGUI activity colors mod version: v2.00
+# AllScan v1.09 compatibility update: 2026-12-13T19:05:05-05:00 by KE2HNI.
 # AllScan v1.08 compatibility update: 2026-12-13T18:05:02-05:00, updated by KE2HNI.
 # AllScan v1.06 compatibility update: 2026-11-19T16:53:00-05:00; updated by KE2HNI.
 # AllScan v1.06 schedule enhancements update: 2026-11-22T18:42:43-05:00; updated by KE2HNI.
@@ -56,13 +57,13 @@ done
 allscan_version=$(sed -nE 's/^\$AllScanVersion = "(v[0-9.]+)";.*/\1/p' "$COMMON_FILE")
 case "$allscan_version" in
     v1.01) favs_source=$INDEX_FILE ;;
-    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08)
+    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08|v1.09)
         [[ -f $SIMPLE_INDEX_FILE && -f $SIMPLE_JS_FILE ]] || { echo "ERROR: Required TouchGUI files are missing. No files changed." >&2; exit 1; }
         [[ -f $FAVS_UTILS_FILE ]] || { echo "ERROR: Required AllScan file not found: $FAVS_UTILS_FILE" >&2; exit 1; }
         [[ -f $SIMPLE_CSS_FILE ]] || { echo "ERROR: Required AllScan file not found: $SIMPLE_CSS_FILE" >&2; exit 1; }
         favs_source=$FAVS_UTILS_FILE
         ;;
-    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
+    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08-v1.09; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
 esac
 
 # PR #37 upstream integration guard. Check the complete feature set rather than
@@ -305,8 +306,8 @@ schedule_actions_legacy_present() {
 }
 
 apply_scheduled_actions_live() {
-    # Both reviewed schedule releases use the same API.
-    [[ $allscan_version == v1.06 || $allscan_version == v1.08 ]] || return 0
+    # The reviewed schedule releases use the same API.
+    [[ $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 ]] || return 0
     [[ -f $SCHEDULE_API_FILE ]] || { echo "ERROR: Required AllScan schedule API not found: $SCHEDULE_API_FILE" >&2; return 1; }
     [[ -f $SCHEDULE_ACTIONS_PATCH ]] || { echo "ERROR: Schedule-actions mod helper is missing: $SCHEDULE_ACTIONS_PATCH" >&2; return 1; }
     if schedule_actions_present; then
@@ -489,6 +490,14 @@ apply_touchgui_activity_live() {
 # v1.08 removed CSS history comments and added Keyed before Rx% and LCnt.
 # Validate the current styles, data positions and stock or modified editor row.
 upstream_v108_features_present() {
+    # The v1.09 closure exports inline handlers and fits each TouchGUI card separately.
+    if [[ $allscan_version == v1.09 ]]; then
+        grep -Fq 'function fitChannelCard(button)' "$SIMPLE_JS_FILE" &&
+        grep -Fq 'Object.assign(window, {' "$JS_FILE" &&
+        grep -Fq 'function schedPost(data, cb)' "$JS_FILE" || return 1
+    else
+        grep -Fq 'function fitTouchguiCardText()' "$SIMPLE_JS_FILE" || return 1
+    fi
     grep -Fq 'sortFavStats(5); return false;">Keyed' "$INDEX_FILE" &&
     grep -Fq 'sortFavStats(6); return false;">Rx%' "$INDEX_FILE" &&
     grep -Fq 'sortFavStats(7); return false;">LCnt' "$INDEX_FILE" &&
@@ -506,7 +515,6 @@ upstream_v108_features_present() {
     grep -Fq 'id="autodiscBtn"' "$SIMPLE_INDEX_FILE" &&
     grep -Fq 'grid-template-columns:auto 1fr auto;' "$SIMPLE_CSS_FILE" &&
     grep -Fq 'function updateChannelActivity(stats)' "$SIMPLE_JS_FILE" &&
-    grep -Fq 'function fitTouchguiCardText()' "$SIMPLE_JS_FILE" &&
     grep -Fq 'activity.rxPct' "$SIMPLE_JS_FILE" &&
     grep -Fq 'activity.linkCnt' "$SIMPLE_JS_FILE" &&
     grep -Fq '.channel-stats {' "$SIMPLE_CSS_FILE" &&
@@ -557,18 +565,18 @@ if [[ $allscan_version == v1.06 ]] && ! upstream_v106_features_present; then
     echo "ERROR: AllScan v1.06 did not match the reviewed PR #37 and PR #38 feature layout. No Mods patches or backups made. Review the upstream files before proceeding." >&2
     exit 1
 fi
-# Stop unrecognized v1.08 layouts before the legacy patch path.
-if [[ $allscan_version == v1.08 ]] && ! upstream_v108_features_present; then
-    echo "ERROR: Unexpected AllScan v1.08 Favorites or TouchGUI layout. No Mods applied." >&2
+# Stop unrecognized Keyed layouts before the legacy patch path.
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 ]] && ! upstream_v108_features_present; then
+    echo "ERROR: Unexpected AllScan $allscan_version Favorites or TouchGUI layout. No Mods applied." >&2
     exit 1
 fi
-if [[ $allscan_version == v1.08 ]] || upstream_features_present; then
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 ]] || upstream_features_present; then
     echo "AllScan already includes the integrated enhancements (PR #37). Applying/checking the shared Favorites editor label."
     apply_scheduled_actions_live
     apply_favorite_editor_label_live
     apply_favorites_name_auto_width_live
     apply_favorite_description_live
-    if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 ]]; then
+    if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 ]]; then
         echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."
     else
         echo "Checking the independent TouchGUI activity, statistics, and card-layout features."

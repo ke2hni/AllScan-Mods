@@ -13,10 +13,10 @@ def main() -> None:
     )
     # AllScan v1.06 compatibility assertions updated 2026-11-19T16:53:00-05:00 by KE2HNI.
     # Both independent installers carry the current AllScan Mods release marker.
-    # Current installer release marker: v1.99, updated 2026-12-13T18:05:02-05:00 by KE2HNI.
+    # Current installer release marker: v2.00, updated 2026-12-13T19:05:05-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         source = (ROOT / filename).read_text(encoding="utf-8")
-        assert "TouchGUI activity colors mod version: v1.99" in source
+        assert "TouchGUI activity colors mod version: v2.00" in source
         assert "favoriteEditHint" in source
         assert "Favorites editor call-sign hint v1.43." in source
         assert "apply_favorite_editor_label_live" in source
@@ -31,6 +31,9 @@ def main() -> None:
         for slot, field in enumerate(("rxkeyed", "busy", "lcnt"), 5):
             assert f"var {field} = cells[{slot}];" in source
         assert "sortFavStats(7)" in source
+        # Preserve version-specific TouchGUI detection after the v1.09 refactor.
+        assert "function fitChannelCard(button)" in source
+        assert "function fitTouchguiCardText()" in source
         assert "function openFavoriteEditor(" in source
 
     activity = (ROOT / "lib/touchgui-activity.py").read_text(encoding="utf-8")
@@ -52,7 +55,7 @@ def main() -> None:
     assert 'maxlength="50"' in helper
     assert "substr($name, 0, 50)" in helper
     assert "newLabel.length > 50" in helper
-    print("PASS: v1.04-v1.06 and v1.08 keep one shared, call-sign-free, 50-character Favorites label.")
+    print("PASS: v1.04-v1.06 and v1.08-v1.09 keep one shared, call-sign-free, 50-character Favorites label.")
     print("PASS: TouchGUI title fitting keeps card widths uniform and applies readable size floors before wrapping.")
     print("PASS: Rx%/LCnt sorting and PR #37 editor detection remain in both installers.")
 

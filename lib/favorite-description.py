@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# AllScan Mods v1.99 compatibility update, 2026-12-13T18:05:02-05:00 by KE2HNI.
+# AllScan Mods v2.00 compatibility update, 2026-12-13T19:05:05-05:00 by KE2HNI.
 """Add v1.93 editable per-favorite Description support without changing TouchGUI controls."""
 from pathlib import Path
 import re
@@ -263,11 +263,18 @@ def patch_js(source: str) -> str:
             "\trnode.dataset.favoriteDescriptionCustom = cell.getAttribute('data-fav-description-custom') || '0';",
             "selected favorite Description data",
         )
-        source = replace_once(source, "\tvar orderInput = document.getElementById('favoriteEditOrder');", "\tvar orderInput = document.getElementById('favoriteEditOrder');\n\tvar descriptionInput = document.getElementById('favoriteEditDescription');\n\tvar useDatabaseDescription = document.getElementById('favoriteEditUseDatabase');", "editor Description controls")
+        # v1.09 uses scoped $() lookups. Expose the checkbox callback to PHP markup.
+        modern = "Object.assign(window, {" in source
+        label = "\tlabelInput.value = rnode.dataset.favoriteLabel || '';"
+        if modern:
+            label = "\t$('favoriteEditLabel').value = rnode.dataset.favoriteLabel || '';"
+            source = replace_once(source, "submitFavoriteEdit, openScheduleDialog,",
+                                  "submitFavoriteEdit, toggleFavoriteDescriptionSource, openScheduleDialog,",
+                                  "Description handler export")
         source = replace_once(
-            source,
-            "\tlabelInput.value = rnode.dataset.favoriteLabel || '';",
-            "\tlabelInput.value = rnode.dataset.favoriteLabel || '';\n"
+            source, label, label + "\n"
+            "\tvar descriptionInput = document.getElementById('favoriteEditDescription');\n"
+            "\tvar useDatabaseDescription = document.getElementById('favoriteEditUseDatabase');\n"
             "\tdescriptionInput.dataset.effectiveValue = rnode.dataset.favoriteDescription || '';\n"
             "\tdescriptionInput.dataset.databaseValue = rnode.dataset.favoriteDatabaseDescription || '';\n"
             "\tdescriptionInput.dataset.customValue = descriptionInput.dataset.effectiveValue;\n"
@@ -278,11 +285,13 @@ def patch_js(source: str) -> str:
         )
         toggle = """\n// AllScan Mods: Toggle between live database Description and a saved favorite override.\nfunction toggleFavoriteDescriptionSource() {\n\tvar field = document.getElementById('favoriteEditDescription');\n\tvar useDatabase = document.getElementById('favoriteEditUseDatabase').checked;\n\tif(useDatabase) {\n\t\tif(!field.disabled) field.dataset.customValue = field.value;\n\t\tfield.value = field.dataset.databaseValue || '';\n\t\tfield.disabled = true;\n\t} else {\n\t\tfield.disabled = false;\n\t\tfield.value = field.dataset.customValue || field.dataset.effectiveValue || '';\n\t}\n}\n"""
         source = replace_once(source, "function closeFavoriteEditor() {", toggle + "\nfunction closeFavoriteEditor() {", "editor Description source toggle")
-        source = replace_once(source, "\tvar newOrder = document.getElementById('favoriteEditOrder').value.trim();", "\tvar newOrder = document.getElementById('favoriteEditOrder').value.trim();\n\tvar newDescription = document.getElementById('favoriteEditDescription').value.trim();\n\tvar useDatabaseDescription = document.getElementById('favoriteEditUseDatabase').checked;", "submitted Description values")
-        source = replace_once(source, "\tif(!/^[1-9][0-9]*$/.test(newOrder)) { alert('Order must be a positive number.'); return false; }", "\tif(!useDatabaseDescription && (newDescription.length > 20 || /[\\\"\\r\\n]/.test(newDescription) || /[^\\x20-\\x7e]/.test(newDescription))) { alert('Description must be 20 plain-text characters or fewer.'); return false; }\n\tif(!/^[1-9][0-9]*$/.test(newOrder)) { alert('Order must be a positive number.'); return false; }", "Description browser validation")
-        source = replace_once(source, "\tdocument.getElementById('editlabel').value = newLabel;", "\tdocument.getElementById('editlabel').value = newLabel;\n\tdocument.getElementById('editdesc').value = newDescription;\n\tdocument.getElementById('editdescdb').value = useDatabaseDescription ? '1' : '0';", "Description request values")
-    source = source.replace("newDescription.length > 120", "newDescription.length > 20")
-    source = source.replace("Description must be 120 plain-text characters", "Description must be 20 plain-text characters")
+        # Insert the same validation and request values around either upstream syntax.
+        order = "\tconst newOrder = $('favoriteEditOrder').value.trim();" if modern else "\tvar newOrder = document.getElementById('favoriteEditOrder').value.trim();"
+        source = replace_once(source, order, order + "\n\tvar newDescription = document.getElementById('favoriteEditDescription').value.trim();\n\tvar useDatabaseDescription = document.getElementById('favoriteEditUseDatabase').checked;", "submitted Description values")
+        validation = "\tif(!/^[1-9][0-9]*$/.test(newOrder)) {"
+        source = replace_once(source, validation, "\tif(!useDatabaseDescription && (newDescription.length > 20 || /[\\\"\\r\\n]/.test(newDescription) || /[^\\x20-\\x7e]/.test(newDescription))) { alert('Description must be 20 plain-text characters or fewer.'); return false; }\n" + validation, "Description browser validation")
+        submit = "\t$('editlabel').value = newLabel;" if modern else "\tdocument.getElementById('editlabel').value = newLabel;"
+        source = replace_once(source, submit, submit + "\n\tdocument.getElementById('editdesc').value = newDescription;\n\tdocument.getElementById('editdescdb').value = useDatabaseDescription ? '1' : '0';", "Description request values")
     return source
 
 
