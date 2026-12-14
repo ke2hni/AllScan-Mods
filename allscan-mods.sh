@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.00
+# TouchGUI activity colors mod version: v2.01
+# Manage Favorites v2.01, updated 2026-12-13T20:46:00-05:00 by KE2HNI.
 # AllScan v1.09 compatibility update: 2026-12-13T19:05:05-05:00 by KE2HNI.
 # AllScan v1.08 compatibility update: 2026-12-13T18:05:02-05:00, updated by KE2HNI.
 # AllScan v1.06 compatibility update: 2026-11-19T16:53:00-05:00; updated by KE2HNI.
@@ -75,6 +76,31 @@ TOUCHGUI_ACTIVITY_PATCH=$MODS_DIR/lib/touchgui-activity.py
 FAVORITE_EDITOR_PATCH=$MODS_DIR/lib/favorite-editor-label.py
 FAVORITE_DESCRIPTION_PATCH=$MODS_DIR/lib/favorite-description.py
 SCHEDULE_ACTIONS_PATCH=$MODS_DIR/lib/scheduled-actions.py
+
+# Keep the bulk and single delete handlers in one staged, recoverable controller.
+apply_manage_favorites_live() (
+    set -e
+    local tmp backup
+    tmp=$(mktemp -d /tmp/allscan-manage.XXXXXX)
+    trap 'rm -rf -- "$tmp"' EXIT
+    cp -- "$INDEX_FILE" "$tmp/index.php"
+    python3 "$MODS_DIR/lib/manage-favorites.py" "$tmp/index.php" "$allscan_version"
+    if cmp -s "$INDEX_FILE" "$tmp/index.php"; then
+        echo "Manage Favorites check complete. No changes made."
+        return 0
+    fi
+    if command -v php >/dev/null 2>&1; then php -l "$tmp/index.php" >/dev/null; fi
+    if command -v node >/dev/null 2>&1; then node --check "$MODS_DIR/lib/manage-favorites.js"; fi
+    backup=$INDEX_FILE.before-manage-favorites-v2.01-$(date +%Y%m%d-%H%M%S)
+    [[ ! -e $backup ]] || { echo "ERROR: Backup already exists: $backup" >&2; return 1; }
+    cp -a -- "$INDEX_FILE" "$backup"
+    if ! cp -- "$tmp/index.php" "$INDEX_FILE" || ! cmp -s "$tmp/index.php" "$INDEX_FILE"; then
+        cp -a -- "$backup" "$INDEX_FILE"
+        echo "ERROR: Manage Favorites failed. Restored $backup." >&2
+        return 1
+    fi
+    echo "Manage Favorites installed. Backup: $backup"
+)
 
 previous_favorite_label_mod_present() {
     local file
@@ -576,6 +602,8 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 ]] || upstream_feat
     apply_favorite_editor_label_live
     apply_favorites_name_auto_width_live
     apply_favorite_description_live
+    # Install after the shared editor, including upgrades from v2.00.
+    apply_manage_favorites_live
     if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 ]]; then
         echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."
     else
