@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 # AllScan Mods v2.02 compatibility update, 2026-12-17T10:51:00-05:00 by KE2HNI.
 """Add v1.93 editable per-favorite Description support without changing TouchGUI controls."""
 from pathlib import Path
@@ -56,6 +57,21 @@ def patch_favs(source: str) -> str:
             + row,
             "Favorites row builder",
         )
+    # Migrate the exact two-read implementation on fresh installs and upgrades alike.
+    old_read = "$favoriteDescriptionLines = @file($favsFile, FILE_IGNORE_NEW_LINES);"
+    if old_read in source:
+        source = replace_once(
+            source, "$favsIni = parse_ini_file($favsFile, true);",
+            "// AllScan Mods: parse settings and overrides from the same Favorites snapshot.\n"
+            "\t$favoriteIniText = file_get_contents($favsFile);\n"
+            "\t$favsIni = $favoriteIniText === false ? false : parse_ini_string($favoriteIniText, true);",
+            "Favorites INI snapshot",
+        )
+        source = replace_once(
+            source, old_read,
+            '$favoriteDescriptionLines = $favoriteIniText === false ? [] : explode("\\n", $favoriteIniText);\n'
+            '\tunset($favoriteIniText);', "Description snapshot",
+        )
     # The Name-to-Description fallback is suppressed only by v1.92; keep the v1.93 patch
     # independent so explicit Description edits can be introduced without changing v1.92 behavior.
     return source
@@ -93,10 +109,6 @@ def patch_index(source: str) -> str:
             "\t\t\t\treturn true;\n"
             "\t\t\treturn $match[1] !== $originalNode && $match[1] !== $node;\n"
             "\t\t}));\n"
-            "\t\t// Remove any existing override for this favorite before appending its current mode.\n"
-            "\t\t$favs = array_values(array_filter($favs, function($line) use ($node) {\n"
-            "\t\t\treturn preg_match('/^; AllScan Mods Favorite Description v1\\.93 ' . preg_quote((string)$node, '/') . ' (?:[A-Za-z0-9+\\/=]*|-)$/', trim($line)) !== 1;\n"
-            "\t\t}));\n"
             "\t\tif(!$useDbDescription)\n"
             "\t\t\t$favs[] = '; AllScan Mods Favorite Description v1.93 ' . $node . ' ' . ($newDescription === '' ? '-' : base64_encode($newDescription));\n"
             "\t\telse\n"
@@ -117,6 +129,16 @@ def patch_index(source: str) -> str:
             raise SystemExit("ERROR: Description editor action is partially installed; review the staged index.php.")
         source = replace_once(source, '\tcase "Edit Favorite":', '\t// ' + MARKER + '\n\tcase "Edit Favorite":', "Edit Favorite action")
 
+    # The re-key pass already removes both IDs. Only migrate the known duplicate.
+    duplicate = r"""		// Remove any existing override for this favorite before appending its current mode.
+		$favs = array_values(array_filter($favs, function($line) use ($node) {
+			return preg_match('/^; AllScan Mods Favorite Description v1\.93 ' . preg_quote((string)$node, '/') . ' (?:[A-Za-z0-9+\/=]*|-)$/', trim($line)) !== 1;
+		}));
+"""
+    if "Remove any existing override for this favorite before appending" in source:
+        if "return $match[1] !== $originalNode && $match[1] !== $node;" not in source:
+            raise SystemExit("ERROR: Unrecognized Description override filter.")
+        source = replace_once(source, duplicate, "", "duplicate override filter")
     # Upgrade the previously shipped 120-character validator without changing its save flow.
     source = source.replace("strlen($newDescription) > 120", "strlen($newDescription) > 20")
     source = source.replace("Description must be 120 plain-text characters", "Description must be 20 plain-text characters")
@@ -324,6 +346,9 @@ def main() -> None:
         favs_path: patch_favs(favs_path.read_text(encoding="utf-8")),
         css_path: patch_css(css_path.read_text(encoding="utf-8")),
     }
+    # Reject fragmentary JavaScript before publishing any staged files.
+    if not all(token in changed[js_path] for token in ("function toggleFavoriteDescriptionSource()", "getElementById('editdescdb').value = useDatabaseDescription")):
+        raise SystemExit("ERROR: Incomplete Description JavaScript. Restore the matching main.js backup.")
     for path, content in changed.items():
         path.write_text(content, encoding="utf-8")
     print("Favorites Description editor and shared TouchGUI Description data are patch-ready.")

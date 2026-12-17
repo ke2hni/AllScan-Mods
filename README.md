@@ -11,7 +11,13 @@
 
 **AllScan Mods add TouchGUI activity colors and live `Rx%` / `LCnt` values, clickable sorting for those table columns on legacy releases, an independent Disconnect before Monitor option, and grouped editable schedules for AllScan v1.06, v1.08–v1.09 and v1.14. Choose the Mods-only installer or the combined AllScan updater.**
 
-<!-- v2.02 compatibility and recovery notes -->
+<!-- v2.03 | 2026-12-17T11:30:00-05:00 | Created by KE2HNI -->
+**Upgrading from v2.01 or v2.02** — Keep `lib/install-shared.sh` with the two installers. If AllScan is already current, run `sudo ./allscan-mods.sh` from the updated repository and press Ctrl+F5. Both installers upgrade the original Manage Favorites code in place. If validation finds a customized or incomplete block, compare it with your matching backup before retrying.
+
+Selecting a favorite updates just that row. Bulk deletion preserves the current sort order. The Description editor reads settings and overrides from one Favorites snapshot. Rerunning the installer repairs a restored pre-Description script when the other editor components are intact. Polling intervals and the AllStarLink statistics calls are unchanged.
+
+For a disposable recovery test, run `python3 tests/test_install_recovery.py /path/to/clean/AllScan /path/to/AllScan-Mods-v2.02` with local v1.08, v1.09 or v1.14 source. Omit the last argument for a fresh install test. This test copies the inputs and skips system package changes.
+
 **AllScan v1.14** is supported by both installers. Keep the full Mods repository together. Already on v1.14? Run `sudo ./allscan-mods.sh` from the repository and press Ctrl+F5. For an upgrade from v1.09, use `sudo ./install-allscan-n-mods.sh`. Save the recovery directory printed before the update.
 
 The v1.14 dashboard and TouchGUI load David’s shared `js/common.js` before their own scripts. The Mods leave that file, the TouchGUI files, the location cleanup and the new Keyed sort order intact. Keyed still displays the receiver time reported by AllStarLink. Versions v1.1 through v1.13 were not supplied for review and remain outside the installer allowlist.
@@ -330,6 +336,8 @@ Each of the five command checks should report `1`.
 
 ## Rollback
 
+For v2.03, keep the backup paths printed by each installer step. Restore the changed files in reverse step order. If both Manage Favorites and Description changed `index.php`, restore the Manage Favorites backup first, then the Description backup. Use the original file names in their original directories and press Ctrl+F5. The standalone uninstaller removes AllScan itself. Use file backups to undo only the Mods.
+
 For a v2.00 to v2.01 upgrade that only installed Manage Favorites, restore the exact `index.php.before-manage-favorites-v2.01-YYYYMMDD-HHMMSS` printed during installation to `index.php` in that same directory and press Ctrl+F5. This reverses the controls only. Recover deleted entries separately using the Favorites backup above.
 
 Restore only files changed by that installation, using backups with its timestamp. For a legacy v1.01-v1.03 install, restore the five core files below. For v1.02 and pre-integration v1.03, also restore the four additional TouchGUI/Favorites files. Do not restore legacy backups onto a later upstream installation.
@@ -420,6 +428,7 @@ The Favorites editor, page layout, Save & Close workflow, validation, backups, A
 
 | Version | Changes |
 |:--|:--|
+| v2.03 | Shares installer checks, repairs missing Description JavaScript, validates Manage Favorites upgrades and speeds up selection and deletion. |
 | v2.02 | Adds v1.14 compatibility for both installers, the shared JavaScript, Schedule controls and Favorites editor. Backs up v1.09 before upgrading. |
 | v2.01 | Adds checkbox selection, single and bulk deletion without reloading, and verified Favorites backups to both installers. |
 | v2.00 | Supports v1.09 Favorites and Schedule controls, recognizes the new TouchGUI layout and checks the upstream download before installation. |

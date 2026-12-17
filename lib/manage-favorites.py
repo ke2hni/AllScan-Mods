@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""AllScan Mods v2.02 (v1.14 compatibility)
+"""AllScan Mods v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 Original v2.01 | 2026-12-13T20:46:00-05:00 | Created by KE2HNI
 Stage the authenticated handler and controls together in the main controller.
 """
 from pathlib import Path
+import hashlib
 import sys
 
 root = Path(__file__).resolve().parent
 index = Path(sys.argv[1])
 source = index.read_bytes().decode()
-marker = "// AllScan Mods: Manage Favorites v2.01"
-if marker in source:
-    if not all(key in source for key in ("function amDeleteFavorites(", 'id="amPanel"', "manage.onclick =", "// End Manage Favorites v2.01")):
-        sys.exit("ERROR: Incomplete Manage Favorites installation. Restore the previous index.php backup.")
-    sys.exit(0)
-
-# Match the controller after authentication and before any page output.
+marker = "// AllScan Mods: Manage Favorites v2.03"
+legacy = marker.replace("v2.03", "v2.01")
 start = "// Load node and host definitions"
 table = "h2('Favorites');"
 end = "showFavsSelect($favsFiles, $favsFile);"
@@ -31,10 +27,8 @@ backend = (root / "manage-favorites.php").read_text(encoding="utf-8")
 script = (root / "manage-favorites.js").read_text(encoding="utf-8")
 if not backend.startswith("<?php\n") or "manage.onclick =" not in script:
     sys.exit("ERROR: Missing Manage Favorites source.")
-source = source.replace(start, marker + "\n" + backend[6:] + "\n" + start)
-# Bind the rendered list to a file revision before AllScan reads the entries.
-source = source.replace(table, """$amRevision = modifyOk() && !empty($favsFile) ? @hash_file('sha256', $favsFile) : false;
-""" + table)
+revision = """$amRevision = modifyOk() && !empty($favsFile) ? @hash_file('sha256', $favsFile) : false;
+"""
 panel = """
 if ($amRevision && !empty($favList)) {
     echo '<section id="amPanel" data-revision="' . $amRevision . '">';
@@ -69,15 +63,39 @@ if anchor not in source:
     anchor = "if(empty($favList))"
 if source.count(anchor) != 1:
     sys.exit("ERROR: Missing Favorites display anchor.")
-source = source.replace(anchor, panel + anchor)
-source = source.replace(end, end + """
+# Match complete installed blocks before upgrading. Preserve unrelated controller edits.
+prefix = """
 if ($amRevision && !empty($favList)) {
     echo <<<'AM_SCRIPT'
 <script>
-""" + script + """
+"""
+suffix = """
 </script>
 AM_SCRIPT;
 }
-// End Manage Favorites v2.01
-""")
+// End Manage Favorites v2.03
+"""
+handler = marker + "\n" + backend[6:] + "\n"
+if any(token in source for token in ("// AllScan Mods: Manage Favorites", "function amDeleteFavorites(", 'id="amPanel"', "AM_SCRIPT", "$amRevision", "// End Manage Favorites")):
+    old = legacy in source
+    prior = handler.replace(marker, legacy) if old else handler
+    tail = suffix.replace("v2.03", "v2.01") if old else suffix
+    blocks = (prior + start, revision + table, panel + anchor, end + prefix, tail)
+    if not all(source.count(part) == 1 for part in blocks) or source.count("function amDeleteFavorites(") != 1:
+        sys.exit("ERROR: Incomplete or modified Manage Favorites blocks. Review index.php and its backups.")
+    installed = source.split(end + prefix, 1)[1].split(tail, 1)[0]
+    if old:
+        # Both v2.01 and v2.02 shipped this exact JavaScript.
+        if hashlib.sha256(installed.encode()).hexdigest() != "dcb911473a76872ea92c0665ede2cca1d0cc2b3ce4f464058580a978ea25863f":
+            sys.exit("ERROR: Modified Manage Favorites script. Review index.php before upgrading.")
+        source = source.replace(prior, handler, 1).replace(prefix + installed + tail, prefix + script + suffix, 1)
+    elif installed != script:
+        sys.exit("ERROR: Installed Manage Favorites JavaScript differs from the current release.")
+    else:
+        sys.exit(0)
+else:
+    source = source.replace(start, handler + start)
+    source = source.replace(table, revision + table)
+    source = source.replace(anchor, panel + anchor)
+    source = source.replace(end, end + prefix + script + suffix)
 index.write_bytes(source.encode())
