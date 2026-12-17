@@ -6,12 +6,16 @@
 
 ![Platform](https://img.shields.io/badge/Platform-AllStarLink%203-0b7285?style=for-the-badge)
 ![Debian](https://img.shields.io/badge/Debian-12%20%7C%2013-a81d33?style=for-the-badge&logo=debian&logoColor=white)
-![AllScan](https://img.shields.io/badge/AllScan-v1.01%20%7C%20v1.02%20%7C%20v1.03%20%7C%20v1.04%20%7C%20v1.05%20%7C%20v1.06%20%7C%20v1.08%20%7C%20v1.09-2f9e44?style=for-the-badge)
+![AllScan](https://img.shields.io/badge/AllScan-v1.01%20%7C%20v1.02%20%7C%20v1.03%20%7C%20v1.04%20%7C%20v1.05%20%7C%20v1.06%20%7C%20v1.08%20%7C%20v1.09%20%7C%20v1.14-2f9e44?style=for-the-badge)
 ![Installer](https://img.shields.io/badge/Installer-Idempotent-6741d9?style=for-the-badge)
 
-**AllScan Mods add TouchGUI activity colors and live `Rx%` / `LCnt` values, clickable sorting for those table columns on legacy releases, an independent Disconnect before Monitor option, and grouped editable schedules for AllScan v1.06 and v1.08–v1.09. Choose the Mods-only installer or the combined AllScan updater.**
+**AllScan Mods add TouchGUI activity colors and live `Rx%` / `LCnt` values, clickable sorting for those table columns on legacy releases, an independent Disconnect before Monitor option, and grouped editable schedules for AllScan v1.06, v1.08–v1.09 and v1.14. Choose the Mods-only installer or the combined AllScan updater.**
 
-<!-- v2.00 compatibility and recovery notes -->
+<!-- v2.02 compatibility and recovery notes -->
+**AllScan v1.14** is supported by both installers. Keep the full Mods repository together. Already on v1.14? Run `sudo ./allscan-mods.sh` from the repository and press Ctrl+F5. For an upgrade from v1.09, use `sudo ./install-allscan-n-mods.sh`. Save the recovery directory printed before the update.
+
+The v1.14 dashboard and TouchGUI load David’s shared `js/common.js` before their own scripts. The Mods leave that file, the TouchGUI files, the location cleanup and the new Keyed sort order intact. Keyed still displays the receiver time reported by AllStarLink. Versions v1.1 through v1.13 were not supplied for review and remain outside the installer allowlist.
+
 AllScan v1.08 added Keyed before Rx% and LCnt. Version 2.00 also supports the v1.09 JavaScript changes. AllScan v1.07 remains unreviewed.
 
 If the official updater already installed v1.09 and the previous Mods stopped, run `sudo ./allscan-mods.sh` from this repository, then press Ctrl+F5. This applies the Mods to the installed version without calling the updater.
@@ -71,17 +75,17 @@ Then choose **one** installer:
 
 The combined installer can update AllScan itself and may prompt you to confirm that update. The Mods-only installer does not update AllScan. After either installer completes, hard-refresh the AllScan page with **Ctrl+F5**.
 
-## Official AllScan integration (PR #37 in v1.04; PR #38 in v1.05, v1.06 and v1.08–v1.09)
+## Official AllScan integration (PR #37 in v1.04; PR #38 in v1.05, v1.06, v1.08–v1.09 and v1.14)
 
 David merged the dashboard and TouchGUI enhancements into the official [AllScan pull request #37](https://github.com/davidgsd/AllScan/pull/37). New AllScan installations containing these features **do not need the legacy PR #37 patch**.
 
-AllScan v1.04 includes PR #37. David later merged PR #38 and released AllScan v1.05 with the TouchGUI activity, statistics, and card-layout features integrated; v1.06 and v1.08–v1.09 retain those integrated features. The installers detect these upstream features and skip the TouchGUI patch on v1.05, v1.06 and v1.08–v1.09. AllScan Mods still applies its separate Favorites enhancements.
+AllScan v1.04 includes PR #37. David later merged PR #38 and released AllScan v1.05 with the TouchGUI activity, statistics, and card-layout features integrated; v1.06, v1.08–v1.09 and v1.14 retain those integrated features. The installers detect these upstream features and skip the TouchGUI patch on v1.05, v1.06, v1.08–v1.09 and v1.14. AllScan Mods still applies its separate Favorites enhancements.
 
-The installers verify the integrated PR #37 feature set on v1.03-v1.06 and v1.08–v1.09 and PR #38 on v1.05-v1.06 and v1.08–v1.09; if required upstream features are missing, they stop before changing files. The independent TouchGUI activity, statistics, and card-layout patch applies on v1.02-v1.04. The Mods add the shared Favorites editor's call-sign-free label view, full Name display, and optional per-favorite Description override. The database Description remains the default; a custom value is saved with its favorite. TouchGUI reads the same effective Description without changing its button behavior. Legacy compatibility patches remain for v1.02 and pre-integration v1.03. v1.01 remains supported for existing Mods features but has no TouchGUI. Unknown versions are refused pending review.
+The installers verify the integrated PR #37 feature set on v1.03-v1.06, v1.08–v1.09 and v1.14 and PR #38 on v1.05-v1.06, v1.08–v1.09 and v1.14; if required upstream features are missing, they stop before changing files. The independent TouchGUI activity, statistics, and card-layout patch applies on v1.02-v1.04. The Mods add the shared Favorites editor's call-sign-free label view, full Name display, and optional per-favorite Description override. The database Description remains the default; a custom value is saved with its favorite. TouchGUI reads the same effective Description without changing its button behavior. Legacy compatibility patches remain for v1.02 and pre-integration v1.03. v1.01 remains supported for existing Mods features but has no TouchGUI. Unknown versions are refused pending review.
 
-### Enable Scheduled Connections (AllScan v1.06 and v1.08–v1.09)
+### Enable Scheduled Connections (AllScan v1.06, v1.08–v1.09 and v1.14)
 
-Scheduled Connections is part of David's AllScan v1.06 release. The Mods-only and combined installers extend its Schedule dialog on v1.06 and v1.08–v1.09 with per-node grouping, multiple timed actions for the same node, and an **Edit** control for each action. As an AllScan administrator, first open **Cfgs**, select **Scheduled Connects**, and click **Edit Cfg**. In the edit form, set **Value** to **On**, then click the **Edit Cfg** button below the selector to save. The table's **Value** column shows the saved setting; **Default Value** remains **Off**. After saving, the main page should show a **Schedule** button. If saving fails, read the **Process Form Results** message; AllScan may report that it could not update the web-server user's cron entry and provide a manual cron line. In the Schedule dialog, add a Connect, Disconnect, Monitor, or Local Monitor action for the node; add another timed action for the same node as needed. Actions appear together under one node row. Use **Edit** on a particular action to change its node, action, time, days, and options. Existing saved schedule entries are kept in their current format.
+Scheduled Connections is part of David's AllScan v1.06 release. The Mods-only and combined installers extend its Schedule dialog on v1.06, v1.08–v1.09 and v1.14 with per-node grouping, multiple timed actions for the same node, and an **Edit** control for each action. As an AllScan administrator, first open **Cfgs**, select **Scheduled Connects**, and click **Edit Cfg**. In the edit form, set **Value** to **On**, then click the **Edit Cfg** button below the selector to save. The table's **Value** column shows the saved setting; **Default Value** remains **Off**. After saving, the main page should show a **Schedule** button. If saving fails, read the **Process Form Results** message; AllScan may report that it could not update the web-server user's cron entry and provide a manual cron line. In the Schedule dialog, add a Connect, Disconnect, Monitor, or Local Monitor action for the node; add another timed action for the same node as needed. Actions appear together under one node row. Use **Edit** on a particular action to change its node, action, time, days, and options. Existing saved schedule entries are kept in their current format.
 
 Never restore an older `.before-allscan-mods-*` backup onto a newer upstream installation: those backups may remove David's integrated features or later fixes. Use the official AllScan updater to recover current upstream files. If the earlier Mods-only TouchGUI Favorites-label experiment is still installed, restore or reinstall the matching official AllScan files first; the installer detects that state and stops without changing files.
 
@@ -90,7 +94,7 @@ Never restore an older `.before-allscan-mods-*` backup onto a newer upstream ins
 <!-- Manage Favorites v2.01, 2026-12-13T20:46:00-05:00, KE2HNI -->
 ### Manage Favorites
 
-For an existing AllScan v1.08 or v1.09 installation, run `sudo ./allscan-mods.sh` from the repository and press Ctrl+F5 once. Both installers use the same helper. The new controls are for users with modification permission on the main dashboard. Older integrated versions with matching controller layouts can also use them. Legacy installers retain their original deletion workflow.
+For an existing AllScan v1.08, v1.09 or v1.14 installation, run `sudo ./allscan-mods.sh` from the repository and press Ctrl+F5 once. Both installers use the same helper. The new controls are for users with modification permission on the main dashboard. Older integrated versions with matching controller layouts can also use them. Legacy installers retain their original deletion workflow.
 
 1. Open the desired Favorites file and click **Manage Favorites**. The # cells become checkboxes. Click those cells or use Tab and Space to select nodes. The node links keep their normal connection behavior.
 2. Use **Select All** or **Deselect All** as needed. **Cancel** exits without saving.
@@ -137,10 +141,10 @@ AllScan’s Location remains sourced from the AllStarLink database. Description 
 - Places the favorite number at the upper left, with the Rx% and LCnt values stacked below it without labels to save card space. Rx values include the `%` sign. All three color fields have rounded corners. The Rx% and LCnt value text and badges are slightly larger, with compact line spacing. Card labels and metadata share a constrained, centered text column. The bold green node/callsign line aligns with the top of the # badge and is centered with the lower rows, with a visible gap before the aqua description and white note/location lines. Landscape cards give the line 1.5ch of extra width shifted left; portrait uses the matching balanced offset. Titles shrink within readable limits, then wrap inside the same card when needed; metadata keeps its existing single-line fit. Card sizing rules and the favorite-number badge size remain unchanged. Each item in that left strip uses the same color and threshold as its matching Favorites-table column: `#` for Tx/active state, green for Rx%, and blue for LCnt. Stats no longer recolor the full card; existing TouchGUI selected/connection styling remains.
 - Preserves the existing TouchGUI connection border and footer layout. Other status messages remain unchanged.
 - Each TouchGUI card shows the existing green node/callsign line and aqua ASTDB description, followed by a white favorite Name. If most of the Name text substantially matches the Description or Location, the card uses Location once; when the Name fits on one line, Location appears below it as an additional white row. A repeated country suffix such as `US` when Location is `USA` is removed from the aqua Description. This reuses existing favorite fields and adds no saved field. Description and note text fit responsively and can wrap within the card. For this test, the grid's minimum card width grows by `5ch` on desktop and narrow screens; the existing minimum card height is unchanged. The aqua description line sits 2px higher and shifts left by `0.5ch` to center it within the right column. Version 1.82 lowered the white note block 2px and added a small line gap; v1.83 adds 2px more space between white lines and lowers the block another 2px. Versions 1.84 and 1.85 tested Arial and Tahoma on the white text; v1.86 restores the original inherited Verdana-based font. Version 1.87 uses a 16px line box for wrapped white text and a 1px Name-to-Location gap to make the spacing more consistent across cards. Green and aqua rows keep their existing font styling. Aqua descriptions retain their responsive sizing up to 18px and scale down to 13px. White note/location text retains its responsive sizing. The green-to-aqua gap is reduced by 3px. A small fit buffer and bounded horizontal scaling keep near-fit descriptions on one line; scaled text can paint beyond its unscaled clipping box, while longer text still wraps. The extra width flows into the right text column.
-- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.01` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
+- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.02` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
 - TouchGUI card labels and their node/callsign metadata use responsive text sizing. Long card titles shrink no smaller than 14px on larger screens or 12px on narrow screens, then wrap within the existing card width. New editor labels are limited to 50 characters. In portrait orientation only, the node/callsign metadata may shrink to 10px to fit its single line; the existing landscape sizing remains unchanged.
-- The Mods TouchGUI patch applies to AllScan v1.02-v1.04. AllScan v1.05, v1.06 and v1.08–v1.09 include these TouchGUI features upstream; v1.01 has no TouchGUI.
-- On integrated v1.03/v1.04, the installer creates timestamped backups for the TouchGUI patch. On v1.05, v1.06 and v1.08–v1.09, it verifies PR #38 and leaves the upstream TouchGUI files untouched.
+- The Mods TouchGUI patch applies to AllScan v1.02-v1.04. AllScan v1.05, v1.06, v1.08–v1.09 and v1.14 include these TouchGUI features upstream; v1.01 has no TouchGUI.
+- On integrated v1.03/v1.04, the installer creates timestamped backups for the TouchGUI patch. On v1.05, v1.06, v1.08–v1.09 and v1.14, it verifies PR #38 and leaves the upstream TouchGUI files untouched.
 
 ### Sort Rx% and LCnt
 
@@ -171,8 +175,8 @@ cd /home/asl/AllScan-Mods && sudo ./allscan-mods.sh --allscan-dir /srv/http/alls
 
 The installer:
 
-- Supports AllScan v1.01 through v1.06 and v1.08–v1.09. TouchGUI activity colors are patched on v1.02-v1.04; v1.05, v1.06 and v1.08–v1.09 include PR #38 upstream, and v1.01 has no TouchGUI.
-- Applies legacy Mods to clean v1.01-v1.03 layouts; v1.04 verifies PR #37 and applies the TouchGUI enhancement; v1.05, v1.06 and v1.08–v1.09 verify PR #37 and PR #38 and skip the integrated TouchGUI patch.
+- Supports AllScan v1.01 through v1.06, v1.08–v1.09 and v1.14. TouchGUI activity colors are patched on v1.02-v1.04; v1.05, v1.06, v1.08–v1.09 and v1.14 include PR #38 upstream, and v1.01 has no TouchGUI.
+- Applies legacy Mods to clean v1.01-v1.03 layouts; v1.04 verifies PR #37 and applies the TouchGUI enhancement; v1.05, v1.06, v1.08–v1.09 and v1.14 verify PR #37 and PR #38 and skip the integrated TouchGUI patch.
 - Upgrades an installation containing only the earlier Rx%/LCnt sorting modification.
 - Upgrades the previous combined Favorites editor/sorting package.
 - Recognizes installations containing the separately tested Disconnect before Monitor patch.
@@ -184,15 +188,15 @@ The installer:
 - At the default path, the combined installer runs David's current official installer/updater before applying Mods; it prompts before installing or updating AllScan and stops if an old v1.01 installation remains.
 - The combined installer runs David's updater first, then installs `php-sqlite3` if needed, enables `pdo_sqlite` and `sqlite3` for Apache PHP, restarts Apache when required, and verifies both extensions before applying Mods.
 - The Mods-only installer does not change PHP settings. It reports Apache PHP SQLite status on its standard patch path; its integrated PR #37 fast path may exit without checking or reporting SQLite. The combined installer checks SQLite support before applying Mods, including on its integrated path.
-- Before updating v1.01, v1.06 or v1.08, the combined installer makes a timestamped recovery copy such as `allscan.before-update-v1.06-YYYYMMDD-HHMMSS`. It also preserves existing backups such as `allscan.bak.1.06` and `allscan.bak.v1.06` with a timestamped suffix. Allow disk space for those copies.
+- Before updating v1.01, v1.06, v1.08 or v1.09, the combined installer makes a timestamped recovery copy such as `allscan.before-update-v1.06-YYYYMMDD-HHMMSS`. It also preserves existing backups such as `allscan.bak.1.06` and `allscan.bak.v1.06` with a timestamped suffix. Allow disk space for those copies.
 - For other version updates, David's updater may preserve the previous directory and database. During the reported v1.05-to-v1.06 update these were `allscan.bak.1.05` and `/etc/allscan/allscan.db.1.05`; the Mods installer does not create these updater backups.
 - The combined installer preserves the official installer filename so AllScan's self-update check works correctly.
 - Preserves existing file ownership and permissions.
 - Automatically restores the backed-up files if applying the Mods fails after backups are created.
-- On v1.02-v1.06 and v1.08–v1.09, also backs up and patches `include/favsUtils.php`, where upstream builds Favorites rows; the v1.03-v1.06 and v1.08–v1.09 integrated path also backs up and patches `css/main.css` for the Name column width.
+- On v1.02-v1.06, v1.08–v1.09 and v1.14, also backs up and patches `include/favsUtils.php`, where upstream builds Favorites rows; the v1.03-v1.06, v1.08–v1.09 and v1.14 integrated path also backs up and patches `css/main.css` for the Name column width.
 - On v1.02 and v1.03, also patches `css/simple.css` so the AllScan link remains visible in TouchGUI portrait mode; v1.01 is unchanged.
-- On AllScan v1.06 and v1.08–v1.09, the v1.97 mod adds grouped per-node Schedule rows and per-action editing while retaining the existing `schedule.json` format and cron runner. Version 1.98 places the form beside a bounded, independently scrolling schedule list on desktop; narrow layouts stack the list below the form. Other AllScan versions are unchanged. The shared implementation is `lib/scheduled-actions.py`, called by both installers.
-- On AllScan v1.02-v1.06 and v1.08–v1.09, adds the optional per-favorite Description editor to the shared main-page dialog; the database remains the default, and TouchGUI consumes the same effective Description without changing button behavior. On integrated PR #37 v1.03-v1.06 and v1.08–v1.09, it also retains the single-field Favorites editor and adds its call-sign-free, 50-character label view. The independent TouchGUI activity, statistics, and text-layout enhancement applies to v1.02-v1.04; v1.05, v1.06 and v1.08–v1.09 include PR #38 upstream.
+- On AllScan v1.06, v1.08–v1.09 and v1.14, the v1.97 mod adds grouped per-node Schedule rows and per-action editing while retaining the existing `schedule.json` format and cron runner. Version 1.98 places the form beside a bounded, independently scrolling schedule list on desktop; narrow layouts stack the list below the form. Other AllScan versions are unchanged. The shared implementation is `lib/scheduled-actions.py`, called by both installers.
+- On AllScan v1.02-v1.06, v1.08–v1.09 and v1.14, adds the optional per-favorite Description editor to the shared main-page dialog; the database remains the default, and TouchGUI consumes the same effective Description without changing button behavior. On integrated PR #37 v1.03-v1.06, v1.08–v1.09 and v1.14, it also retains the single-field Favorites editor and adds its call-sign-free, 50-character label view. The independent TouchGUI activity, statistics, and text-layout enhancement applies to v1.02-v1.04; v1.05, v1.06, v1.08–v1.09 and v1.14 include PR #38 upstream.
 - The TouchGUI, Favorites editor-label, Favorites Description, and scheduled-actions helpers are included under `lib/`; keep the `lib` directory beside the installer files when running either script.
 - Preserves v1.03's TouchGUI selected-favorites-file link behavior and its duplicate-favorite handling in upstream code.
 - At phone widths, including portrait mode, stacks the TouchGUI status and extra-connection panels so text and controls do not overlap or overflow.
@@ -209,28 +213,28 @@ css/main.css.before-allscan-mods-YYYYMMDD-HHMMSS
 astapi/connect.php.before-allscan-mods-YYYYMMDD-HHMMSS
 include/favsUtils.php.before-allscan-mods-YYYYMMDD-HHMMSS (v1.02 and v1.03)
 css/simple.css.before-allscan-mods-YYYYMMDD-HHMMSS (v1.02 and v1.03)
-js/simple.js.before-touchgui-activity-YYYYMMDD-HHMMSS (integrated v1.03 and v1.04; not created on v1.05, v1.06 or v1.08–v1.09)
-index.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-include/viewUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-js/main.js.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-include/favsUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-index.php.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-include/viewUtils.php.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-js/main.js.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-include/favsUtils.php.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-css/main.css.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-include/favsUtils.php.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-css/main.css.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
-css/simple.css.before-touchgui-activity-YYYYMMDD-HHMMSS (integrated v1.03 and v1.04; not created on v1.05, v1.06 or v1.08–v1.09)
-css/main.css.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06 and v1.08–v1.09)
+js/simple.js.before-touchgui-activity-YYYYMMDD-HHMMSS (integrated v1.03 and v1.04; not created on v1.05, v1.06, v1.08–v1.09 or v1.14)
+index.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+include/viewUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+js/main.js.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+include/favsUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+index.php.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+include/viewUtils.php.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+js/main.js.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+include/favsUtils.php.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+css/main.css.before-favorite-description-v1.93-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+include/favsUtils.php.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+css/main.css.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+css/simple.css.before-touchgui-activity-YYYYMMDD-HHMMSS (integrated v1.03 and v1.04; not created on v1.05, v1.06, v1.08–v1.09 or v1.14)
+css/main.css.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
 astapi/schedule.php.before-scheduled-actions-v1.97-YYYYMMDD-HHMMSS (AllScan v1.06)
 include/viewUtils.php.before-scheduled-actions-v1.97-YYYYMMDD-HHMMSS (AllScan v1.06)
 js/main.js.before-scheduled-actions-v1.97-YYYYMMDD-HHMMSS (AllScan v1.06)
 css/main.css.before-scheduled-actions-v1.97-YYYYMMDD-HHMMSS (AllScan v1.06)
-astapi/schedule.php.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06 and v1.08–v1.09)
-include/viewUtils.php.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06 and v1.08–v1.09)
-js/main.js.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06 and v1.08–v1.09)
-css/main.css.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06 and v1.08–v1.09)
+astapi/schedule.php.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06, v1.08–v1.09 and v1.14)
+include/viewUtils.php.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06, v1.08–v1.09 and v1.14)
+js/main.js.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06, v1.08–v1.09 and v1.14)
+css/main.css.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS (AllScan v1.06, v1.08–v1.09 and v1.14)
 simple/index.php.before-allscan-mods-YYYYMMDD-HHMMSS (v1.02 and v1.03)
 js/simple.js.before-allscan-mods-YYYYMMDD-HHMMSS (v1.02 and v1.03)
 ```
@@ -255,12 +259,12 @@ The actual name matches whichever `favorites*.ini` file is selected in AllScan.
 /var/www/html/allscan/css/simple.css (v1.02-v1.04)
 /var/www/html/allscan/simple/index.php (v1.02 and v1.03)
 /var/www/html/allscan/js/simple.js (v1.02-v1.04)
-/var/www/html/allscan/include/favsUtils.php (integrated v1.03-v1.06 and v1.08–v1.09)
-/var/www/html/allscan/css/main.css (integrated v1.03-v1.06 and v1.08–v1.09)
-/var/www/html/allscan/astapi/schedule.php (grouped schedule edit API, AllScan v1.06 and v1.08–v1.09)
-/var/www/html/allscan/include/viewUtils.php (grouped schedules, AllScan v1.06 and v1.08–v1.09)
-/var/www/html/allscan/js/main.js (grouped schedules, AllScan v1.06 and v1.08–v1.09)
-/var/www/html/allscan/css/main.css (grouped schedules, AllScan v1.06 and v1.08–v1.09)
+/var/www/html/allscan/include/favsUtils.php (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+/var/www/html/allscan/css/main.css (integrated v1.03-v1.06, v1.08–v1.09 and v1.14)
+/var/www/html/allscan/astapi/schedule.php (grouped schedule edit API, AllScan v1.06, v1.08–v1.09 and v1.14)
+/var/www/html/allscan/include/viewUtils.php (grouped schedules, AllScan v1.06, v1.08–v1.09 and v1.14)
+/var/www/html/allscan/js/main.js (grouped schedules, AllScan v1.06, v1.08–v1.09 and v1.14)
+/var/www/html/allscan/css/main.css (grouped schedules, AllScan v1.06, v1.08–v1.09 and v1.14)
 /var/www/html/allscan/include/viewUtils.php (integrated v1.03 and v1.04)
 /var/www/html/allscan/js/main.js (integrated v1.03 and v1.04)
 /var/www/html/allscan/css/main.css (integrated v1.03 and v1.04)
@@ -298,7 +302,7 @@ The main-page statistics polling is unchanged. TouchGUI requests one unique publ
 4. Check the layout on a laptop, tablet, and phone; card labels should remain legible within the existing card widths; metadata should not overlap the #/Rx/LCnt strip.
 5. Check the status footer and confirm the TouchGUI controls and local-connection border still work.
 
-### Scheduled actions (AllScan v1.06 and v1.08–v1.09)
+### Scheduled actions (AllScan v1.06, v1.08–v1.09 and v1.14)
 
 1. Open **Schedule** and add Connect and Disconnect actions for the same node at different times.
 2. Confirm the Schedule list shows one row for that node with both timed actions grouped together. On desktop it sits to the right of the form; a long list scrolls within its own pane.
@@ -345,7 +349,7 @@ sudo cp -a /var/www/html/allscan/simple/index.php.before-allscan-mods-YYYYMMDD-H
 sudo cp -a /var/www/html/allscan/js/simple.js.before-allscan-mods-YYYYMMDD-HHMMSS /var/www/html/allscan/js/simple.js
 ```
 
-For AllScan v1.06 and v1.08–v1.09 schedule changes, restore the four backups printed by the installer if you need to remove the schedule enhancement. Replace `YYYYMMDD-HHMMSS` with the timestamp shown in its backup paths. Use the matching v1.97 or v1.98 suffix:
+For AllScan v1.06, v1.08–v1.09 and v1.14 schedule changes, restore the four backups printed by the installer if you need to remove the schedule enhancement. Replace `YYYYMMDD-HHMMSS` with the timestamp shown in its backup paths. Use the matching v1.97 or v1.98 suffix:
 
 ```bash
 sudo cp -a /var/www/html/allscan/astapi/schedule.php.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS /var/www/html/allscan/astapi/schedule.php && sudo cp -a /var/www/html/allscan/include/viewUtils.php.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS /var/www/html/allscan/include/viewUtils.php && sudo cp -a /var/www/html/allscan/js/main.js.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS /var/www/html/allscan/js/main.js && sudo cp -a /var/www/html/allscan/css/main.css.before-scheduled-actions-v1.98-YYYYMMDD-HHMMSS /var/www/html/allscan/css/main.css
@@ -353,7 +357,7 @@ sudo cp -a /var/www/html/allscan/astapi/schedule.php.before-scheduled-actions-v1
 
 Do not restore these backups after an official AllScan update has replaced these files.
 
-For integrated AllScan v1.03 or v1.04, the TouchGUI enhancement has its own JavaScript and CSS backups. v1.05, v1.06 and v1.08–v1.09 include PR #38, so the installer does not create or restore TouchGUI backups there. Restore the matching pair printed by the installer:
+For integrated AllScan v1.03 or v1.04, the TouchGUI enhancement has its own JavaScript and CSS backups. v1.05, v1.06, v1.08–v1.09 and v1.14 include PR #38, so the installer does not create or restore TouchGUI backups there. Restore the matching pair printed by the installer:
 
 ```bash
 sudo cp -a /var/www/html/allscan/js/simple.js.before-touchgui-activity-YYYYMMDD-HHMMSS /var/www/html/allscan/js/simple.js && sudo cp -a /var/www/html/allscan/css/simple.css.before-touchgui-activity-YYYYMMDD-HHMMSS /var/www/html/allscan/css/simple.css
@@ -365,7 +369,7 @@ To reverse an individual Favorite edit, copy its matching `.before-edit-YYYYMMDD
 
 ## Official AllScan updates
 
-David's official updater may replace locally modified files. Before an upgrade from v1.01, v1.06 or v1.08, the combined installer prints the path of a complete timestamped recovery copy. If you need to roll back, use the version you upgraded from and replace the timestamps below with the printed backup timestamp; this moves the updated AllScan directory aside and restores the pre-update copy without deleting either directory:
+David's official updater may replace locally modified files. Before an upgrade from v1.01, v1.06, v1.08 or v1.09, the combined installer prints the path of a complete timestamped recovery copy. If you need to roll back, use the version you upgraded from and replace the timestamps below with the printed backup timestamp; this moves the updated AllScan directory aside and restores the pre-update copy without deleting either directory:
 
 ```bash
 sudo mv /var/www/html/allscan /var/www/html/allscan.failed-YYYYMMDD-HHMMSS && sudo cp -a /var/www/html/allscan.before-update-v1.06-YYYYMMDD-HHMMSS /var/www/html/allscan
@@ -373,7 +377,7 @@ sudo mv /var/www/html/allscan /var/www/html/allscan.failed-YYYYMMDD-HHMMSS && su
 
 After an update, press **Ctrl+F5** and check the one-field Favorites editor, its 50-character limit, sorting, Monitor-disconnect option, and TouchGUI activity colors, statistics, responsive card-title fit, and footer. Run `allscan-mods.sh` again if you separately ran David's updater and only want to reapply Mods.
 
-The installer safely reapplies the package on reviewed AllScan v1.01-v1.06 and v1.08–v1.09 layouts. It recognizes PR #37 on v1.03-v1.06 and v1.08–v1.09 and requires the complete PR #38 TouchGUI feature set on v1.05, v1.06 and v1.08–v1.09. It applies the TouchGUI patch on v1.02-v1.04 and skips it on v1.05, v1.06 and v1.08–v1.09. The combined installer checks the upstream ZIP before running the updater. Only v1.08 and v1.09 downloads are accepted. A temporary copy of the official updater uses that same checked ZIP. The Mods-only installer continues to work offline on supported installed versions.
+The installer safely reapplies the package on reviewed AllScan v1.01-v1.06, v1.08–v1.09 and v1.14 layouts. It recognizes PR #37 on v1.03-v1.06, v1.08–v1.09 and v1.14 and requires the complete PR #38 TouchGUI feature set on v1.05, v1.06, v1.08–v1.09 and v1.14. It applies the TouchGUI patch on v1.02-v1.04 and skips it on v1.05, v1.06, v1.08–v1.09 and v1.14. The combined installer checks the upstream ZIP before running the updater. Only v1.08, v1.09 and v1.14 downloads are accepted. A temporary copy of the official updater uses that same checked ZIP. The Mods-only installer continues to work offline on supported installed versions.
 
 ## Troubleshooting
 
@@ -407,7 +411,7 @@ The selected entry is not a standard adjacent `label[]` and `cmd[] = "rpt cmd %n
 |:--|:--|
 | Platform | AllStarLink 3 |
 | Operating system | Debian 12 (Bookworm) and Debian 13 (Trixie) |
-| AllScan | v1.01-v1.03 legacy patches; v1.04 PR #37 detection and TouchGUI patch; v1.05/v1.06/v1.08/v1.09 PR #37 and PR #38 detection |
+| AllScan | v1.01-v1.03 legacy patches; v1.04 PR #37 detection and TouchGUI patch; v1.05/v1.06/v1.08/v1.09/v1.14 PR #37 and PR #38 detection |
 | Default web root | `/var/www/html/allscan` |
 
 The Favorites editor, page layout, Save & Close workflow, validation, backups, Add/Delete controls, connection controls, Rx%/LCnt sorting, and Disconnect before Monitor behavior were browser-tested before consolidation. On `node446900` (2026-11-19), the supplied terminal output shows David’s updater completing the v1.05-to-v1.06 update and the combined installer reporting Favorites enhancements as installed or patch-ready; PR #38 TouchGUI was already integrated upstream. The supplied screenshots show the v1.97 schedule behavior working on node446900. The v1.98 side-by-side layout has not yet been node-tested.
@@ -416,6 +420,7 @@ The Favorites editor, page layout, Save & Close workflow, validation, backups, A
 
 | Version | Changes |
 |:--|:--|
+| v2.02 | Adds v1.14 compatibility for both installers, the shared JavaScript, Schedule controls and Favorites editor. Backs up v1.09 before upgrading. |
 | v2.01 | Adds checkbox selection, single and bulk deletion without reloading, and verified Favorites backups to both installers. |
 | v2.00 | Supports v1.09 Favorites and Schedule controls, recognizes the new TouchGUI layout and checks the upstream download before installation. |
 | v1.99 | Adds AllScan v1.08 support to both installers, preserves the Keyed column and handles the refactored CSS. Adds recovery copies for upgrades from v1.06. |

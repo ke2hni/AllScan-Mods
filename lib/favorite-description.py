@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# AllScan Mods v2.00 compatibility update, 2026-12-13T19:05:05-05:00 by KE2HNI.
+# AllScan Mods v2.02 compatibility update, 2026-12-17T10:51:00-05:00 by KE2HNI.
 """Add v1.93 editable per-favorite Description support without changing TouchGUI controls."""
 from pathlib import Path
 import re
@@ -264,10 +264,13 @@ def patch_js(source: str) -> str:
             "selected favorite Description data",
         )
         # v1.09 uses scoped $() lookups. Expose the checkbox callback to PHP markup.
-        modern = "Object.assign(window, {" in source
+        # v1.14 uses the same $ helper globally and needs no window export.
+        scoped = "Object.assign(window, {" in source
+        modern = scoped or "const newOrder = $('favoriteEditOrder').value.trim();" in source
         label = "\tlabelInput.value = rnode.dataset.favoriteLabel || '';"
         if modern:
             label = "\t$('favoriteEditLabel').value = rnode.dataset.favoriteLabel || '';"
+        if scoped:
             source = replace_once(source, "submitFavoriteEdit, openScheduleDialog,",
                                   "submitFavoriteEdit, toggleFavoriteDescriptionSource, openScheduleDialog,",
                                   "Description handler export")

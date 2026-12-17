@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# AllScan Mods v2.00 compatibility update, 2026-12-13T19:05:05-05:00 by KE2HNI.
-"""Patch staged AllScan v1.06, v1.08 and v1.09 files for grouped and editable schedules.
+# AllScan Mods v2.02 compatibility update, 2026-12-17T10:51:00-05:00 by KE2HNI.
+"""Patch staged AllScan v1.06, v1.08, v1.09 and v1.14 files for grouped and editable schedules.
 
 AllScan Mods v1.97; created by KE2HNI; 2026-11-22T18:42:43-05:00.
 Schedule layout update v1.98; updated by KE2HNI; 2026-11-22T20:35:36-05:00.
@@ -128,10 +128,17 @@ function schedEdit(e) {
 '''
     js = js[:start] + js_marker + "\n" + replacement + js[end:]
     # v1.09 uses $() and exports only named handlers for the PHP buttons.
-    modern = "Object.assign(window, {" in js
+    # v1.14 moved $ into common.js and uses a global arrow for Close.
+    scoped = "Object.assign(window, {" in js
+    shared = "const txTracker = new TxTracker();" in js
+    modern = scoped or shared
+    if shared:
+        js = replace_once(js, "const closeScheduleDialog = () => $('scheduleModal').hidden = true;",
+                          "function closeScheduleDialog() {\n\t$('scheduleModal').hidden = true;\n}", "v1.14 schedule close")
     if modern:
         js = js.replace("$('schedNode').value = rnode.value.trim();", "document.getElementById('schedNode').value = rnode.value.trim();")
         js = js.replace("$('scheduleModal').hidden = true;", "document.getElementById('scheduleModal').hidden = true;")
+    if scoped:
         js = replace_once(js, "scheduleBackdrop, addSchedule});", "scheduleBackdrop, saveSchedule, schedCancelEdit});", "schedule handler exports")
     js = replace_once(js, "function openScheduleDialog() {\n\tdocument.getElementById('schedNode').value = rnode.value.trim();", "function openScheduleDialog() {\n\tschedResetForm();\n\tdocument.getElementById('schedNode').value = rnode.value.trim();", "schedule dialog open handler")
     js = replace_once(js, "function closeScheduleDialog() {\n\tdocument.getElementById('scheduleModal').hidden = true;\n}", "function closeScheduleDialog() {\n\tdocument.getElementById('scheduleModal').hidden = true;\n\tschedResetForm();\n}\nfunction schedCancelEdit() {\n\tschedResetForm();\n\tdocument.getElementById('schedNode').value = rnode.value.trim();\n\tdocument.getElementById('schedMsg').textContent = '';\n}", "schedule dialog close handler")
@@ -160,6 +167,11 @@ function schedEdit(e) {
 	schedPost({action: 'add', action2: $('schedAction').value, node: node, time: $('schedTime').value,
 		days: days.join(','), perm: $('schedPerm').checked, autodisc: $('schedAutodisc').checked}, schedRender);
 }'''
+    # Only the weekday collection changed in the v1.14 submit handler.
+    if shared:
+        old_add = old_add.replace(
+            "\tconst days = Array.from(document.querySelectorAll('.schedDay')).filter(c => c.checked).map(c => c.value);",
+            "\tconst days = [];\n\tfor(const c of document.querySelectorAll('.schedDay')) {\n\t\tif(c.checked)\n\t\t\tdays.push(c.value);\n\t}")
     new_add = '''function saveSchedule() {
 \tvar days = [];
 \tdocument.querySelectorAll('.schedDay').forEach(function(c) { if(c.checked) days.push(c.value); });
