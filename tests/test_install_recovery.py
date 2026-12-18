@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
+# v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 or v2.03 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.04 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,15 +44,18 @@ def check(base, source, previous, name):
         shutil.copytree(previous / 'lib', old / 'lib')
         shutil.copy(previous / name, old)
         install(old, name, target)
-        # Both previous releases must upgrade without duplicating the Keyed renderer.
+        # All previous releases must upgrade without duplicating the Keyed renderer.
         prior = (target / 'index.php').read_text()
         assert any('Manage Favorites ' + version in prior for version in ('v2.01', 'v2.03'))
         previous_js = (target / 'js/main.js').read_bytes()
-        assert b'amKeyedActivity' not in previous_js
+        assert b'AllScan Mods Keyed v2.05' not in previous_js
     install(repo, name, target)
     js = target / 'js/main.js'
-    assert js.read_bytes().count(b'amKeyedActivity(cells[5], s);') == 1
-    backups = list(js.parent.glob('main.js.before-keyed-v2.04-*'))
+    assert js.read_bytes().count(b'amKeyedActivity(cells[5], s,') == 1
+    # Verify the old embedded helper is completely replaced.
+    assert b'AllScan Mods Keyed v2.04' not in js.read_bytes()
+    assert js.read_bytes().count(b'AllScan Mods Keyed v2.05') == 1
+    backups = list(js.parent.glob('main.js.before-keyed-v2.05-*'))
     assert len(backups) == 1
     if previous:
         assert backups[0].read_bytes() == previous_js
@@ -76,7 +80,7 @@ def check(base, source, previous, name):
     assert any(p != backup and p.read_bytes() == restored for p in js.parent.glob('main.js.before-favorite-description-*'))
 
     # A partial helper must fail closed without appending a second copy.
-    js.write_bytes(expected.replace(b'amKeyedActivity(cells[5], s);', b''))
+    js.write_bytes(expected.replace(b'amKeyedActivity(cells[5], s,', b''))
     before = snapshot(target)
     assert 'modified Keyed patch' in install(repo, name, target, False)
     assert before == snapshot(target)

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.04
+# TouchGUI activity colors mod version: v2.05
+# v2.05 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
+# Use the shared Keyed color upgrade.
 # v2.04 | 2026-12-17T18:52:00-05:00 | Created by KE2HNI
 # v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 # AllScan v1.14 compatibility, 2026-12-17T10:51:00-05:00 by KE2HNI.
