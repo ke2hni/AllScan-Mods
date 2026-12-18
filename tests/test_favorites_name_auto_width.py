@@ -18,7 +18,7 @@ UPSTREAM_FALLBACK = """\t\t// Many nodes in astdb have descriptive text in the n
 
 
 def main() -> None:
-    # Current installer release marker: v2.05, updated 2026-12-17T19:17:00-05:00 by KE2HNI.
+    # Current installer release marker: v2.06, updated 2026-12-17T22:22:00-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         source = (ROOT / filename).read_text(encoding="utf-8")
         # Check the code actually sourced by each entry point.
@@ -30,7 +30,7 @@ def main() -> None:
         assert "determine its column width v1.90." in source
         assert "Keep custom Favorites Names in the Name column v1.92." in source
         assert "Description remains sourced from AllStarLink database data." in source
-        assert "TouchGUI activity colors mod version: v2.05" in source
+        assert "TouchGUI activity colors mod version: v2.06" in source
 
         # Execute the same embedded patcher used by each installer on the upstream fallback.
         match = re.search(r"python3 - \"\$work_dir/favsUtils\.php\" \"\$work_dir/main\.css\" <<'PY'\n(.*?)\nPY", source, re.S)
@@ -51,7 +51,7 @@ def main() -> None:
             assert "Description remains sourced from AllStarLink database data." in updated
             subprocess.run(["python3", "-c", patcher, str(favs), str(css)], check=True)
 
-    assert "| v2.05 |" in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "| v2.06 |" in (ROOT / "README.md").read_text(encoding="utf-8")
     print("PASS: both installers keep custom favorite labels in Name while Description can follow the database or use a favorite override.")
     print("PASS: full Favorites Names remain visible, Name auto-width remains enabled, and repeat patching is safe.")
 

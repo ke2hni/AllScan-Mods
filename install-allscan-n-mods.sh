@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.05
+# TouchGUI activity colors mod version: v2.06
+# v2.06 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
+# Both installers synchronize the Favorites activity colors.
 # v2.05 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # Use the shared Keyed color upgrade.
 # v2.04 | 2026-12-17T18:52:00-05:00 | Created by KE2HNI

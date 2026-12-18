@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
+# v4 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.04 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.05 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,14 +49,17 @@ def check(base, source, previous, name):
         prior = (target / 'index.php').read_text()
         assert any('Manage Favorites ' + version in prior for version in ('v2.01', 'v2.03'))
         previous_js = (target / 'js/main.js').read_bytes()
-        assert b'AllScan Mods Keyed v2.05' not in previous_js
+        assert b'AllScan Mods Keyed v2.06' not in previous_js
     install(repo, name, target)
     js = target / 'js/main.js'
     assert js.read_bytes().count(b'amKeyedActivity(cells[5], s,') == 1
     # Verify the old embedded helper is completely replaced.
+    # The new hook passes the favorite index cell, replacing both previous hooks.
+    assert b'amKeyedActivity(cells[5], s, cells[0]);' in js.read_bytes()
+    assert b'AllScan Mods Keyed v2.05' not in js.read_bytes()
     assert b'AllScan Mods Keyed v2.04' not in js.read_bytes()
-    assert js.read_bytes().count(b'AllScan Mods Keyed v2.05') == 1
-    backups = list(js.parent.glob('main.js.before-keyed-v2.05-*'))
+    assert js.read_bytes().count(b'AllScan Mods Keyed v2.06') == 1
+    backups = list(js.parent.glob('main.js.before-keyed-v2.06-*'))
     assert len(backups) == 1
     if previous:
         assert backups[0].read_bytes() == previous_js

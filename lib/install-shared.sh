@@ -1,6 +1,7 @@
+# v2.06 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v2.05 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2.04 | 2026-12-17T18:52:00-05:00 | Created by KE2HNI
-# Inject only after the native Keyed renderer, matching its colors without changing polling.
+# Inject only after the native Keyed renderer, synchronizing the two activity cells.
 apply_keyed_activity_live() (
     set -e
     local tmp backup
@@ -18,21 +19,27 @@ anchor = b"\t\t// Highlight Rx% column green,"
 old_hook = b"\t\tamKeyedActivity(cells[5], s);\n"
 # v1.14 passes the scalar average. Older dashboards track averages by node.
 average = b"txAvg" if b"setStatCell(cells[5], s.ktf," in source else b"txAvg[node]"
-hook = b"\t\tamKeyedActivity(cells[5], s, " + average + b", convertRange);\n"
-block = b"\n// AllScan Mods Keyed v2.05\n" + script + b"// End AllScan Mods Keyed\n"
+hook205 = b"\t\tamKeyedActivity(cells[5], s, " + average + b", convertRange);\n"
+hook = b"\t\tamKeyedActivity(cells[5], s, cells[0]);\n"
+block = b"\n// AllScan Mods Keyed v2.06\n" + script + b"// End AllScan Mods Keyed\n"
 if source.count(anchor) != 1 or script.count(b"function amKeyedActivity(") != 1:
     sys.exit("ERROR: Unexpected Keyed layout or missing helper. main.js was not patched.")
-# Only migrate the verified v2.04 payload. Never overwrite a customized block.
-start = b"\n// AllScan Mods Keyed v2.04\n"
+# Migrate only the exact shipped hook and helper for each prior version.
 end = b"// End AllScan Mods Keyed\n"
-if start in source:
+for version, prior, expected in (
+    (b"v2.04", old_hook, "239edf76708c3da80a54c609d558c61c0f55614a9de5171afa70c21ef288e0be"),
+    (b"v2.05", hook205, "e67c60ea14e3e6ee48a2103ccb63392173f6f06c47d7fd9279a0cc8e22839e63"),
+):
+    start = b"\n// AllScan Mods Keyed " + version + b"\n"
+    if start not in source:
+        continue
     before, _, remainder = source.partition(start)
     body, _, after = remainder.partition(end)
-    digest = hashlib.sha256(start + body + end).hexdigest()
-    if (digest != "239edf76708c3da80a54c609d558c61c0f55614a9de5171afa70c21ef288e0be"
-            or source.count(end) != 1 or before.count(old_hook + anchor) != 1):
-        sys.exit("ERROR: Modified v2.04 Keyed patch. Review main.js and its matching backup.")
-    source = before.replace(old_hook + anchor, hook + anchor) + block + after
+    if (hashlib.sha256(start + body + end).hexdigest() != expected
+            or source.count(end) != 1 or before.count(prior + anchor) != 1):
+        sys.exit("ERROR: Modified Keyed patch. Review main.js and its matching backup.")
+    source = before.replace(prior + anchor, hook + anchor) + block + after
+    break
 if b"amKeyedActivity" in source or b"AllScan Mods Keyed" in source or b"amKeyedSamples" in source:
     if source.count(hook + anchor) != 1 or source.count(block) != 1 or source.count(end) != 1 or source.count(b"amKeyedActivity") != 2:
         sys.exit("ERROR: Incomplete or modified Keyed patch. Review main.js and its matching backup.")
@@ -45,7 +52,7 @@ PY
         return 0
     fi
     if command -v node >/dev/null 2>&1; then node --check "$tmp/main.js"; fi
-    backup=$JS_FILE.before-keyed-v2.05-$(date +%Y%m%d-%H%M%S-%N)
+    backup=$JS_FILE.before-keyed-v2.06-$(date +%Y%m%d-%H%M%S-%N)
     [[ ! -e $backup ]] || { echo "ERROR: Keyed backup already exists." >&2; return 1; }
     cp -a -- "$JS_FILE" "$backup"
     if ! cp -- "$tmp/main.js" "$JS_FILE" || ! cmp -s "$tmp/main.js" "$JS_FILE"; then
