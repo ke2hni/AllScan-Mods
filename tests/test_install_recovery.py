@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
+# v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 or v2.03 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,8 +43,18 @@ def check(base, source, previous, name):
         shutil.copytree(previous / 'lib', old / 'lib')
         shutil.copy(previous / name, old)
         install(old, name, target)
-        assert 'Manage Favorites v2.01' in (target / 'index.php').read_text()
+        # Both previous releases must upgrade without duplicating the Keyed renderer.
+        prior = (target / 'index.php').read_text()
+        assert any('Manage Favorites ' + version in prior for version in ('v2.01', 'v2.03'))
+        previous_js = (target / 'js/main.js').read_bytes()
+        assert b'amKeyedActivity' not in previous_js
     install(repo, name, target)
+    js = target / 'js/main.js'
+    assert js.read_bytes().count(b'amKeyedActivity(cells[5], s);') == 1
+    backups = list(js.parent.glob('main.js.before-keyed-v2.04-*'))
+    assert len(backups) == 1
+    if previous:
+        assert backups[0].read_bytes() == previous_js
     index = target / 'index.php'
     assert index.read_text().count('// AllScan Mods: Manage Favorites v2.03') == 1
     assert 'positions.filter(' not in index.read_text()
@@ -54,7 +65,6 @@ def check(base, source, previous, name):
     assert before == snapshot(target)
 
     # Simulate restoring just the pre-Description JavaScript on a patched site.
-    js = target / 'js/main.js'
     expected = js.read_bytes()
     backup = next(js.parent.glob('main.js.before-favorite-description-*'))
     restored = backup.read_bytes()
@@ -64,6 +74,13 @@ def check(base, source, previous, name):
     assert js.read_bytes() == expected
     assert backup.read_bytes() == restored
     assert any(p != backup and p.read_bytes() == restored for p in js.parent.glob('main.js.before-favorite-description-*'))
+
+    # A partial helper must fail closed without appending a second copy.
+    js.write_bytes(expected.replace(b'amKeyedActivity(cells[5], s);', b''))
+    before = snapshot(target)
+    assert 'modified Keyed patch' in install(repo, name, target, False)
+    assert before == snapshot(target)
+    js.write_bytes(expected)
 
     # An unknown local edit must survive a failed validation.
     index.write_text(index.read_text().replace('manage.onclick =', 'manage.onchange ='))
@@ -75,7 +92,7 @@ def check(base, source, previous, name):
 
 if __name__ == '__main__':
     if len(sys.argv) not in (2, 3):
-        sys.exit('Usage: test_install_recovery.py CLEAN_ALLSCAN [MODS_V2_02]')
+        sys.exit('Usage: test_install_recovery.py CLEAN_ALLSCAN [PREVIOUS_MODS]')
     for entry in ('allscan-mods.sh', 'install-allscan-n-mods.sh'):
         with tempfile.TemporaryDirectory() as tmp:
             check(Path(tmp), Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None, entry)

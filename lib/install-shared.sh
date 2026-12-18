@@ -1,3 +1,45 @@
+# v2.04 | 2026-12-17T18:52:00-05:00 | Created by KE2HNI
+# Inject only after the native Keyed renderer, leaving upstream colors and polling intact.
+apply_keyed_activity_live() (
+    set -e
+    local tmp backup
+    tmp=$(mktemp -d /tmp/allscan-keyed.XXXXXX)
+    trap 'rm -rf -- "$tmp"' EXIT
+    python3 - "$JS_FILE" "$MODS_DIR/lib/keyed-activity.js" "$tmp/main.js" <<'PY'
+from pathlib import Path
+import sys
+
+live, helper, staged = map(Path, sys.argv[1:])
+source = live.read_bytes()
+script = helper.read_text(encoding="utf-8").encode()
+anchor = b"\t\t// Highlight Rx% column green,"
+hook = b"\t\tamKeyedActivity(cells[5], s);\n"
+block = b"\n// AllScan Mods Keyed v2.04\n" + script + b"// End AllScan Mods Keyed\n"
+if source.count(anchor) != 1 or script.count(b"function amKeyedActivity(") != 1:
+    sys.exit("ERROR: Unexpected Keyed layout or missing helper. main.js was not patched.")
+if b"amKeyedActivity" in source or b"AllScan Mods Keyed" in source or b"amKeyedSamples" in source:
+    if source.count(hook + anchor) != 1 or source.count(block) != 1 or source.count(b"amKeyedActivity") != 2:
+        sys.exit("ERROR: Incomplete or modified Keyed patch. Review main.js and its matching backup.")
+else:
+    source = source.replace(anchor, hook + anchor) + block
+staged.write_bytes(source)
+PY
+    if cmp -s "$JS_FILE" "$tmp/main.js"; then
+        echo "Keyed activity is already installed. No changes made."
+        return 0
+    fi
+    if command -v node >/dev/null 2>&1; then node --check "$tmp/main.js"; fi
+    backup=$JS_FILE.before-keyed-v2.04-$(date +%Y%m%d-%H%M%S-%N)
+    [[ ! -e $backup ]] || { echo "ERROR: Keyed backup already exists." >&2; return 1; }
+    cp -a -- "$JS_FILE" "$backup"
+    if ! cp -- "$tmp/main.js" "$JS_FILE" || ! cmp -s "$tmp/main.js" "$JS_FILE"; then
+        echo "ERROR: Keyed installation failed. Restoring $backup." >&2
+        cp -a -- "$backup" "$JS_FILE"
+        return 1
+    fi
+    echo "Keyed activity installed. Backup: $backup"
+)
+
 # v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 # Sourced after version and path validation by both installers.
 # Keep the bulk and single delete handlers in one staged, recoverable controller.
@@ -562,6 +604,10 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
     apply_favorite_description_live
     # Install after the shared editor, including upgrades from v2.00.
     apply_manage_favorites_live
+    # Earlier releases have no Keyed column.
+    case "$allscan_version" in
+        v1.08|v1.09|v1.14) apply_keyed_activity_live ;;
+    esac
     if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]]; then
         echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."
     else

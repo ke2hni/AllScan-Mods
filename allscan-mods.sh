@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.03
+# TouchGUI activity colors mod version: v2.04
+# v2.04 | 2026-12-17T18:52:00-05:00 | Created by KE2HNI
 # v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 # AllScan v1.14 compatibility, 2026-12-17T10:51:00-05:00 by KE2HNI.
 # Manage Favorites v2.01, updated 2026-12-13T20:46:00-05:00 by KE2HNI.
