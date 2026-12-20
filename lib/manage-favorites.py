@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""AllScan Mods v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
+"""AllScan Mods v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
+Previous v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 Original v2.01 | 2026-12-13T20:46:00-05:00 | Created by KE2HNI
 Stage the authenticated handler and controls together in the main controller.
 """
@@ -18,7 +19,7 @@ end = "showFavsSelect($favsFiles, $favsFile);"
 if not all(source.count(k) == 1 for k in (start, table, end)) or not (
         0 <= source.find('if(!readOk())') < source.index(start) < source.index(table) < source.index(end)):
     # Fail closed on unexpected layouts in the reviewed Keyed releases.
-    if sys.argv[2] not in ("v1.08", "v1.09", "v1.14"):
+    if sys.argv[2] not in ("v1.08", "v1.09", "v1.14", "v1.15"):
         print("Older controller layout. Keeping native Favorites deletion.")
         sys.exit(0)
     sys.exit("ERROR: Unexpected Favorites controller. No Manage Favorites changes made.")

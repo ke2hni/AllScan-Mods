@@ -60,7 +60,7 @@ def main() -> None:
     legacy = ROOT.parent.parent / "upstream" / "AllScan-main"
     modified = patch_fixture(integrated, migrate_120_limit=True)
     # Check the hidden editor value after both legacy and v1.08 statistics.
-    slots = 3 if "sortFavStats(7)" in modified["index.php"] else 2
+    slots = 3 if "Keyed" in modified["index.php"] else 2
     assert "$loc, " + "NBSP, " * slots + "$editName];" in modified["favsUtils.php"]
     # Inline Description callbacks must be reachable outside the v1.09 closure.
     if "Object.assign(window, {" in modified["main.js"]:
@@ -80,7 +80,9 @@ def main() -> None:
             script = paths[2].read_text(encoding="utf-8")
             for name in ("saveSchedule", "schedCancelEdit", "toggleFavoriteDescriptionSource"):
                 assert script.count("function " + name + "(") == 1
-            assert "setStatCell(cells[5], s.ktf," in script
+            # v1.15 passes its adjusted value to the renderer.
+            key = "kt" if "function applyFavSort()" in script else "s"
+            assert f"setStatCell(cells[5], {key}.ktf," in script
             subprocess.run(["node", "--check", paths[2]], check=True)
     legacy_modified = patch_fixture(legacy)
     assert 'id="favoriteEditDescription"' in modified["viewUtils.php"]
@@ -110,12 +112,12 @@ def main() -> None:
     assert 'Single-line 20-character favorite Description editor v1.94.' in (ROOT / 'lib/favorite-description.py').read_text(encoding='utf-8')
 
 
-    # Current installer release marker: v2.06, updated 2026-12-17T22:22:00-05:00 by KE2HNI.
+    # Current installer release marker: v2.07, updated 2026-12-20T11:58:00-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         installer = (ROOT / filename).read_text(encoding="utf-8")
         # Check the code actually sourced by each entry point.
         installer = installer.replace('source "$MODS_DIR/lib/install-shared.sh"', (ROOT / "lib/install-shared.sh").read_text(encoding="utf-8"))
-        assert "TouchGUI activity colors mod version: v2.06" in installer
+        assert "TouchGUI activity colors mod version: v2.07" in installer
         assert 'The callsign is added automatically. 50 characters max.' in installer
         assert 'favoriteEditDescriptionHint">20 characters max.' in installer
         assert 'id="favoriteEditLabel" maxlength="50"' in installer

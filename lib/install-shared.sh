@@ -1,3 +1,4 @@
+# v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 # v2.06 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v2.05 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2.04 | 2026-12-17T18:52:00-05:00 | Created by KE2HNI
@@ -340,7 +341,7 @@ schedule_actions_legacy_present() {
 
 apply_scheduled_actions_live() {
     # The reviewed schedule releases use the same API.
-    [[ $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]] || return 0
+    [[ $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $allscan_version == v1.15 ]] || return 0
     [[ -f $SCHEDULE_API_FILE ]] || { echo "ERROR: Required AllScan schedule API not found: $SCHEDULE_API_FILE" >&2; return 1; }
     [[ -f $SCHEDULE_ACTIONS_PATCH ]] || { echo "ERROR: Schedule-actions mod helper is missing: $SCHEDULE_ACTIONS_PATCH" >&2; return 1; }
     if schedule_actions_present; then
@@ -525,7 +526,7 @@ apply_touchgui_activity_live() {
 upstream_v108_features_present() {
     # The v1.09 closure exports inline handlers and fits each TouchGUI card separately.
     # v1.14 shares the stats poller and colors between the dashboard and TouchGUI.
-    if [[ $allscan_version == v1.14 ]]; then
+    if [[ $allscan_version == v1.14 || $allscan_version == v1.15 ]]; then
         local shared=$ALLSCAN_DIR/js/common.js
         grep -Fq 'class StatsPoller' "$shared" &&
         grep -Fq 'class TxTracker' "$shared" &&
@@ -534,7 +535,6 @@ upstream_v108_features_present() {
         grep -Fq 'function fitChannelCard(button)' "$SIMPLE_JS_FILE" &&
         grep -Fq 'channel-keyed' "$SIMPLE_JS_FILE" &&
         grep -Fq '.channel-side span {' "$SIMPLE_CSS_FILE" &&
-        grep -Fq 'setStatCell(cells[5], s.ktf,' "$JS_FILE" &&
         grep -Fq 'setStatCell(cells[6], s.busyPct,' "$JS_FILE" &&
         grep -Fq 'setStatCell(cells[7], s.linkCnt,' "$JS_FILE" || return 1
     elif [[ $allscan_version == v1.09 ]]; then
@@ -545,15 +545,27 @@ upstream_v108_features_present() {
         grep -Fq 'function fitTouchguiCardText()' "$SIMPLE_JS_FILE" || return 1
     fi
     # Retain the original cell and layout checks for v1.08 and v1.09.
-    if [[ $allscan_version != v1.14 ]]; then
+    if [[ $allscan_version != v1.14 && $allscan_version != v1.15 ]]; then
         grep -Fq 'var rxkeyed = cells[5];' "$JS_FILE" &&
         grep -Fq 'var busy = cells[6];' "$JS_FILE" &&
         grep -Fq 'var lcnt = cells[7];' "$JS_FILE" &&
         grep -Fq '.channel-stats {' "$SIMPLE_CSS_FILE" || return 1
     fi
-    grep -Fq 'sortFavStats(5); return false;">Keyed' "$INDEX_FILE" &&
-    grep -Fq 'sortFavStats(6); return false;">Rx%' "$INDEX_FILE" &&
-    grep -Fq 'sortFavStats(7); return false;">LCnt' "$INDEX_FILE" &&
+    # v1.15 generates all headers in a loop and re-sorts live stats in JavaScript.
+    if [[ $allscan_version == v1.15 ]]; then
+        grep -Fq 'sortFavStats($key)' "$INDEX_FILE" &&
+        grep -Fq "'<small>Keyed</small>', '<small>Rx%</small>', '<small>LCnt</small>'" "$INDEX_FILE" &&
+        grep -Fq "const FAV_SORT_KEYS = ['num', 'node', 'name', 'desc', 'loc', 'keyed', 'rx', 'lcnt'];" "$JS_FILE" &&
+        grep -Fq 'function applyFavSort()' "$JS_FILE" &&
+        grep -Fq 'function adjustKeytime(s, tx)' "$shared" || return 1
+    else
+        if [[ $allscan_version == v1.14 ]]; then
+            grep -Fq 'setStatCell(cells[5], s.ktf,' "$JS_FILE" || return 1
+        fi
+        grep -Fq 'sortFavStats(5); return false;">Keyed' "$INDEX_FILE" &&
+        grep -Fq 'sortFavStats(6); return false;">Rx%' "$INDEX_FILE" &&
+        grep -Fq 'sortFavStats(7); return false;">LCnt' "$INDEX_FILE" || return 1
+    fi
     grep -Fq 'function sortFavStats(' "$JS_FILE" &&
     grep -Fq 'case "Edit Favorite":' "$INDEX_FILE" &&
     grep -Fq 'function openFavoriteEditor(' "$JS_FILE" &&
@@ -615,12 +627,16 @@ if [[ $allscan_version == v1.06 ]] && ! upstream_v106_features_present; then
     exit 1
 fi
 # Stop unrecognized Keyed layouts before the legacy patch path.
-if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]] && ! upstream_v108_features_present; then
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $allscan_version == v1.15 ]] && ! upstream_v108_features_present; then
     echo "ERROR: Unexpected AllScan $allscan_version Favorites or TouchGUI layout. No Mods applied." >&2
     exit 1
 fi
-if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]] || upstream_features_present; then
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $allscan_version == v1.15 ]] || upstream_features_present; then
     echo "AllScan already includes the integrated enhancements (PR #37). Applying/checking the shared Favorites editor label."
+    # Check all three files before any feature writes. The helper tolerates partial restores.
+    if [[ $allscan_version == v1.15 ]]; then
+        python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" --check
+    fi
     apply_scheduled_actions_live
     apply_favorite_editor_label_live
     apply_favorites_name_auto_width_live
@@ -630,8 +646,12 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
     # Earlier releases have no Keyed column.
     case "$allscan_version" in
         v1.08|v1.09|v1.14) apply_keyed_activity_live ;;
+        v1.15) python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" ;;
+
     esac
-    if [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]]; then
+    if [[ $allscan_version == v1.15 ]]; then
+        echo "Upstream TouchGUI layout and polling retained with shared hybrid Keyed activity."
+    elif [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]]; then
         echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."
     else
         echo "Checking the independent TouchGUI activity, statistics, and card-layout features."

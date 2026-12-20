@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
+# v5 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 # v4 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.05 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.06 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -49,20 +50,32 @@ def check(base, source, previous, name):
         prior = (target / 'index.php').read_text()
         assert any('Manage Favorites ' + version in prior for version in ('v2.01', 'v2.03'))
         previous_js = (target / 'js/main.js').read_bytes()
-        assert b'AllScan Mods Keyed v2.06' not in previous_js
+        assert b'amHybridActivity' not in previous_js
     install(repo, name, target)
     js = target / 'js/main.js'
-    assert js.read_bytes().count(b'amKeyedActivity(cells[5], s,') == 1
-    # Verify the old embedded helper is completely replaced.
-    # The new hook passes the favorite index cell, replacing both previous hooks.
-    assert b'amKeyedActivity(cells[5], s, cells[0]);' in js.read_bytes()
-    assert b'AllScan Mods Keyed v2.05' not in js.read_bytes()
-    assert b'AllScan Mods Keyed v2.04' not in js.read_bytes()
-    assert js.read_bytes().count(b'AllScan Mods Keyed v2.06') == 1
-    backups = list(js.parent.glob('main.js.before-keyed-v2.06-*'))
-    assert len(backups) == 1
-    if previous:
-        assert backups[0].read_bytes() == previous_js
+    # v1.15 installs three shared-view scripts. Older versions retain v2.06.
+    hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
+    if hybrid:
+        for filename in ('common.js', 'main.js', 'simple.js'):
+            script = target / 'js' / filename
+            assert script.read_text().count('// AllScan Mods hybrid Keyed v2.07') == 1
+            assert len(list(script.parent.glob(filename + '.before-hybrid-keyed-v2.07-*'))) == 1
+        assert 'amKeyedActivity(' not in js.read_text()
+        assert 'applyFavSort();' in js.read_text()
+    else:
+        assert js.read_bytes().count(b'amKeyedActivity(cells[5], s,') == 1
+        # Verify the old embedded helper is completely replaced.
+        # The new hook passes the favorite index cell, replacing both previous hooks.
+        assert b'amKeyedActivity(cells[5], s, cells[0]);' in js.read_bytes()
+        assert b'AllScan Mods Keyed v2.05' not in js.read_bytes()
+        assert b'AllScan Mods Keyed v2.04' not in js.read_bytes()
+        assert js.read_bytes().count(b'AllScan Mods Keyed v2.06') == 1
+        backups = list(js.parent.glob('main.js.before-keyed-v2.06-*'))
+        assert len(backups) == 1
+        if previous and b'AllScan Mods Keyed v2.06' in previous_js:
+            assert js.read_bytes() == previous_js
+        elif previous:
+            assert backups[0].read_bytes() == previous_js
     index = target / 'index.php'
     assert index.read_text().count('// AllScan Mods: Manage Favorites v2.03') == 1
     assert 'positions.filter(' not in index.read_text()
@@ -84,9 +97,20 @@ def check(base, source, previous, name):
     assert any(p != backup and p.read_bytes() == restored for p in js.parent.glob('main.js.before-favorite-description-*'))
 
     # A partial helper must fail closed without appending a second copy.
-    js.write_bytes(expected.replace(b'amKeyedActivity(cells[5], s,', b''))
+    if hybrid:
+        # Restoring one stock view must repair just that view.
+        for filename in ('simple.js', 'common.js'):
+            part = target / 'js' / filename
+            saved = part.read_bytes()
+            shutil.copyfile(source / 'js' / filename, part)
+            install(repo, name, target)
+            assert part.read_bytes() == saved and js.read_bytes() == expected
+    hook = b'amHybridActivity(s, tx)' if hybrid else b'amKeyedActivity(cells[5], s,'
+    assert hook in expected
+    js.write_bytes(expected.replace(hook, b''))
     before = snapshot(target)
-    assert 'modified Keyed patch' in install(repo, name, target, False)
+    failure = install(repo, name, target, False)
+    assert ('modified hybrid Keyed patch' if hybrid else 'modified Keyed patch') in failure
     assert before == snapshot(target)
     js.write_bytes(expected)
 
