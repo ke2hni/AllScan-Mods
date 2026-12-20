@@ -576,8 +576,8 @@ AllScan is a separate GPL-3.0-licensed project created by David Gleason, NR9V. T
 
 </div>
 
-<img width="1600" height="900" alt="Screenshot 2026-11-05 205839" src="https://github.com/user-attachments/assets/1c950c31-7a25-4a8a-85b2-ae47d8497736" />
-<img width="1600" height="900" alt="Screenshot 2026-11-05 205922" src="https://github.com/user-attachments/assets/74f4158d-3d5e-4a1c-a82e-10c3014b6e65" />
-<img width="1600" height="900" alt="Screenshot 2026-11-05 205937" src="https://github.com/user-attachments/assets/72dc3be6-8240-45b8-a367-3e61d133b36c" />
-<img width="1600" height="900" alt="Screenshot 2026-11-05 210316" src="https://github.com/user-attachments/assets/d5c21bfd-bd74-4402-8b0e-d5aa9f833df5" />
-<img width="1600" height="900" alt="Screenshot 2026-11-05 210327" src="https://github.com/user-attachments/assets/10a459c8-b916-481e-a3ef-d6c66a9aecba" />
+<img width="1600" height="900" alt="Screenshot 2026-12-20 151110" src="https://github.com/user-attachments/assets/147a204b-0bfc-4c19-911d-c54aed6f4f6d" />
+<img width="1600" height="900" alt="Screenshot 2026-12-20 151117" src="https://github.com/user-attachments/assets/e3e1dc3d-469a-4b79-9375-8696c8659c43" />
+<img width="1600" height="900" alt="Screenshot 2026-12-20 151132" src="https://github.com/user-attachments/assets/84a7d9ea-796d-4fc4-8a40-aefa877fc9fb" />
+<img width="1600" height="900" alt="Screenshot 2026-12-20 152258" src="https://github.com/user-attachments/assets/d30ebab0-9d6c-454d-aa60-cc3775d33ba7" />
+<img width="1600" height="900" alt="Screenshot 2026-12-20 152508" src="https://github.com/user-attachments/assets/ed6ed5ab-820e-494c-afd7-0ea4deb74a21" />
