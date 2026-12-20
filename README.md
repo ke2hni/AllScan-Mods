@@ -12,7 +12,10 @@
 **AllScan Mods add TouchGUI activity colors and live `Rx%` / `LCnt` values, clickable sorting for those table columns on legacy releases, an independent Disconnect before Monitor option, and grouped editable schedules for AllScan v1.06, v1.08–v1.09 and v1.14–v1.15. Choose the Mods-only installer or the combined AllScan updater.**
 
 <!-- v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI -->
-## AllScan v1.15 and Mods v2.07
+## AllScan v1.15 and Mods v2.08
+
+<!-- v2.08 | 2026-12-20T14:56:00-05:00 | Created by KE2HNI -->
+**Local Mon** follows **Monitor** on the first row of the main dashboard. The second row keeps the Favorites buttons, optional Schedule and DTMF. The connection commands and checkboxes are unchanged. On v1.15 with Mods v2.07 run `sudo ./allscan-mods.sh` from the updated repository and refresh the dashboard.
 
 Keep both installers and the complete `lib/` folder together. From a modded v1.14 site use `sudo ./install-allscan-n-mods.sh` and save the printed recovery directory. If v1.15 is already installed, use `sudo ./allscan-mods.sh`. Hard-refresh the dashboard and TouchGUI after installation.
 
@@ -160,7 +163,7 @@ AllScan’s Location remains sourced from the AllStarLink database. Description 
 - Places the favorite number at the upper left, with the Rx% and LCnt values stacked below it without labels to save card space. Rx values include the `%` sign. All three color fields have rounded corners. The Rx% and LCnt value text and badges are slightly larger, with compact line spacing. Card labels and metadata share a constrained, centered text column. The bold green node/callsign line aligns with the top of the # badge and is centered with the lower rows, with a visible gap before the aqua description and white note/location lines. Landscape cards give the line 1.5ch of extra width shifted left; portrait uses the matching balanced offset. Titles shrink within readable limits, then wrap inside the same card when needed; metadata keeps its existing single-line fit. Card sizing rules and the favorite-number badge size remain unchanged. Each item in that left strip uses the same color and threshold as its matching Favorites-table column: `#` for Tx/active state, green for Rx%, and blue for LCnt. Stats no longer recolor the full card; existing TouchGUI selected/connection styling remains.
 - Preserves the existing TouchGUI connection border and footer layout. Other status messages remain unchanged.
 - Each TouchGUI card shows the existing green node/callsign line and aqua ASTDB description, followed by a white favorite Name. If most of the Name text substantially matches the Description or Location, the card uses Location once; when the Name fits on one line, Location appears below it as an additional white row. A repeated country suffix such as `US` when Location is `USA` is removed from the aqua Description. This reuses existing favorite fields and adds no saved field. Description and note text fit responsively and can wrap within the card. For this test, the grid's minimum card width grows by `5ch` on desktop and narrow screens; the existing minimum card height is unchanged. The aqua description line sits 2px higher and shifts left by `0.5ch` to center it within the right column. Version 1.82 lowered the white note block 2px and added a small line gap; v1.83 adds 2px more space between white lines and lowers the block another 2px. Versions 1.84 and 1.85 tested Arial and Tahoma on the white text; v1.86 restores the original inherited Verdana-based font. Version 1.87 uses a 16px line box for wrapped white text and a 1px Name-to-Location gap to make the spacing more consistent across cards. Green and aqua rows keep their existing font styling. Aqua descriptions retain their responsive sizing up to 18px and scale down to 13px. White note/location text retains its responsive sizing. The green-to-aqua gap is reduced by 3px. A small fit buffer and bounded horizontal scaling keep near-fit descriptions on one line; scaled text can paint beyond its unscaled clipping box, while longer text still wraps. The extra width flows into the right text column.
-- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.07` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
+- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.08` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
 - TouchGUI card labels and their node/callsign metadata use responsive text sizing. Long card titles shrink no smaller than 14px on larger screens or 12px on narrow screens, then wrap within the existing card width. New editor labels are limited to 50 characters. In portrait orientation only, the node/callsign metadata may shrink to 10px to fit its single line; the existing landscape sizing remains unchanged.
 - The legacy Mods TouchGUI patch applies to AllScan v1.02-v1.04. AllScan v1.05, v1.06, v1.08–v1.09 and v1.14–v1.15 include these TouchGUI features upstream; v1.01 has no TouchGUI.
 - On integrated v1.03/v1.04, the installer creates timestamped backups for the TouchGUI patch. On v1.05, v1.06, v1.08–v1.09 and v1.14–v1.15, it verifies PR #38 and keeps the upstream TouchGUI layout. On v1.15 the shared activity calculation also updates the TouchGUI badges.
@@ -349,6 +352,8 @@ Each of the five command checks should report `1`.
 
 ## Rollback
 
+For the v2.07 to v2.08 layout change on v1.15, restore the printed `include/viewUtils.php.before-local-mon-v2.08-*` backup to `include/viewUtils.php` and refresh. A later installer run will reapply the layout.
+
 For a v1.15 hybrid rollback, restore the printed `js/simple.js`, `js/main.js` and `js/common.js` backups ending in `.before-hybrid-keyed-v2.07-*` to their original names in reverse order. Refresh both views. To undo earlier Mods steps, continue in reverse install order. For a full upstream rollback, use the matching pre-update directory and matching database backup. Never mix v1.14 and v1.15 JavaScript files.
 
 For an upgrade from v2.05 or v2.04 to v2.06, restore the printed `main.js.before-keyed-v2.06-*` backup to `js/main.js` and press Ctrl+F5.
@@ -449,6 +454,7 @@ The Favorites editor, page layout, Save & Close workflow, validation, backups, A
 
 | Version | Changes |
 |:--|:--|
+| v2.08 | Moves Local Mon immediately after Monitor in both installation paths. |
 | v2.07 | Adds v1.15 live sorting support and shared hybrid activity estimates in Favorites and TouchGUI. Preserves v1.14 before the upstream update. |
 | v2.06 | Synchronizes # and Keyed colors using recent activity and TX time changes. |
 | v2.05 | Matches estimated Keyed colors to the native activity scale. |

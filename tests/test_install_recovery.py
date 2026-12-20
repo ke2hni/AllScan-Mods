@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
+# v6 | 2026-12-20T14:57:00-05:00 | Created by KE2HNI
 # v5 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 # v4 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.06 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.07 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -50,8 +51,22 @@ def check(base, source, previous, name):
         prior = (target / 'index.php').read_text()
         assert any('Manage Favorites ' + version in prior for version in ('v2.01', 'v2.03'))
         previous_js = (target / 'js/main.js').read_bytes()
-        assert b'amHybridActivity' not in previous_js
+        # A v2.07 upgrade should change only the PHP view plus its new backup.
+        before_layout = snapshot(target) if b'amHybridActivity' in previous_js else None
     install(repo, name, target)
+    # Monitor and Local Mon must share the first row with distinct connection modes.
+    view = target / 'include/viewUtils.php'
+    content = view.read_text()
+    assert content.count('value="Local Mon"') == 1
+    controls = content.split('value="Monitor"', 1)[1].split('<br>', 1)[0]
+    assert 'value="Local Mon"' in controls and 'localmonitor' in controls
+    assert 'value="DTMF"' not in controls and 'value="Add Favorite"' not in controls
+    if previous and before_layout is not None:
+        after = snapshot(target)
+        backup, = after.keys() - before_layout.keys()
+        assert backup.name.startswith('viewUtils.php.before-local-mon-v2.08-')
+        assert after.pop(backup) == before_layout[view.relative_to(target)]
+        assert [k for k in after if after[k] != before_layout[k]] == [view.relative_to(target)]
     js = target / 'js/main.js'
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.07
+# TouchGUI activity colors mod version: v2.08
+# v2.08 | 2026-12-20T14:56:00-05:00 | Created by KE2HNI
 # v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 # Accept the reviewed v1.15 dashboard and shared statistics layout.
 # v2.06 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
@@ -1137,6 +1138,9 @@ fi
 if [[ $has_favs_utils == true ]]; then
     python3 "$FAVORITE_DESCRIPTION_PATCH" "$stage_index" "$stage_view" "$stage_js" "$stage_favs_utils" "$stage_css"
 fi
+
+# Apply the shared layout inside the legacy backup and validation path.
+stage_local_mon "$stage_view"
 
 if cmp -s "$INDEX_FILE" "$stage_index" && cmp -s "$VIEW_FILE" "$stage_view" && \
    cmp -s "$JS_FILE" "$stage_js" && cmp -s "$CSS_FILE" "$stage_css" && \

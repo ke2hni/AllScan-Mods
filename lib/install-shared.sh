@@ -1,3 +1,50 @@
+# v2.08 | 2026-12-20T14:56:00-05:00 | Created by KE2HNI
+# Move only the existing control. Keep the optional Schedule expression with DTMF.
+stage_local_mon() {
+    python3 - "$1" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_bytes()
+monitor = rb"""<input type=button value="Monitor" onClick="connectNode(\'monitor\');">"""
+local = rb"""<input type=button value="Local Mon" onClick="connectNode(\'localmonitor\');">"""
+if source.count(monitor) != 1 or source.count(local) != 1:
+    sys.exit("ERROR: Unexpected Monitor controls. Review viewUtils.php before moving Local Mon.")
+nl = b'\r\n' if monitor + b'\r\n' in source else b'\n'
+if monitor + nl + local + nl + b'<br>' in source:
+    sys.exit(0)
+if monitor + nl + b'<br>' not in source or local + nl + b'<input type=button value="DTMF"' not in source:
+    sys.exit("ERROR: Unrecognized Local Mon layout. Review viewUtils.php.")
+source = source.replace(local + nl, b'', 1)
+path.write_bytes(source.replace(monitor + nl, monitor + nl + local + nl, 1))
+PY
+}
+
+# Integrated releases need only the view file for this layout upgrade.
+apply_local_mon_live() (
+    set -e
+    local tmp backup
+    tmp=$(mktemp -d /tmp/allscan-local-mon.XXXXXX)
+    trap 'rm -rf -- "$tmp"' EXIT
+    cp -- "$VIEW_FILE" "$tmp/viewUtils.php"
+    stage_local_mon "$tmp/viewUtils.php"
+    if cmp -s "$VIEW_FILE" "$tmp/viewUtils.php"; then
+        echo "Local Mon already follows Monitor. No changes made."
+        return 0
+    fi
+    if command -v php >/dev/null 2>&1; then php -l "$tmp/viewUtils.php" >/dev/null; fi
+    backup=$VIEW_FILE.before-local-mon-v2.08-$(date +%Y%m%d-%H%M%S-%N)
+    [[ ! -e $backup ]] || { echo "ERROR: Local Mon backup already exists." >&2; return 1; }
+    cp -a -- "$VIEW_FILE" "$backup"
+    if ! cp -- "$tmp/viewUtils.php" "$VIEW_FILE" || ! cmp -s "$tmp/viewUtils.php" "$VIEW_FILE"; then
+        echo "ERROR: Local Mon update failed. Restoring $backup" >&2
+        cp -a -- "$backup" "$VIEW_FILE"
+        return 1
+    fi
+    echo "Local Mon moved beside Monitor. Backup: $backup"
+)
+
 # v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 # v2.06 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v2.05 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
@@ -643,6 +690,7 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
     apply_favorite_description_live
     # Install after the shared editor, including upgrades from v2.00.
     apply_manage_favorites_live
+    apply_local_mon_live
     # Earlier releases have no Keyed column.
     case "$allscan_version" in
         v1.08|v1.09|v1.14) apply_keyed_activity_live ;;
