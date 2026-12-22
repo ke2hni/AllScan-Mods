@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.10
+# TouchGUI activity colors mod version: v2.11
+# v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # Match the shared 50-character Description limit on legacy installs.
 # v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
@@ -991,7 +992,8 @@ if [[ $allscan_version == v1.02 || $allscan_version == v1.03 ]]; then
 fi
 
 if [[ $has_favs_utils == true ]]; then
-    python3 "$FAVORITE_DESCRIPTION_PATCH" "$stage_index" "$stage_view" "$stage_js" "$stage_favs_utils" "$stage_css"
+    # Include the TouchGUI page and both card assets in the legacy transaction.
+    python3 "$FAVORITE_DESCRIPTION_PATCH" "$stage_index" "$stage_view" "$stage_js" "$stage_favs_utils" "$stage_css" "$stage_simple_index" "$stage_simple_js" "$stage_simple_css"
 fi
 
 # Apply the shared layout inside the legacy backup and validation path.

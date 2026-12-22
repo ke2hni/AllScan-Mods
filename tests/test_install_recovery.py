@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v9 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v8 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v7 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v6 | 2026-12-20T14:57:00-05:00 | Created by KE2HNI
@@ -7,7 +8,7 @@
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.09 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.10 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -63,16 +64,16 @@ def check(base, source, previous, name):
     controls = content.split('value="Monitor"', 1)[1].split('<br>', 1)[0]
     assert 'value="Local Mon"' in controls and 'localmonitor' in controls
     assert 'value="DTMF"' not in controls and 'value="Add Favorite"' not in controls
-    # A v2.09 upgrade changes only three editor files, with recoverable originals.
+    # A v2.10 upgrade changes the editor and card files, with recoverable originals.
     assert 'id="favoriteEditDescription" maxlength="50"' in content
     if previous and before_layout is not None:
         after = snapshot(target)
         changed = {k for k in before_layout if after[k] != before_layout[k]}
-        expected_files = {Path(f) for f in ('index.php', 'include/viewUtils.php', 'js/main.js')}
+        expected_files = {Path(f) for f in ('index.php', 'include/viewUtils.php', 'js/main.js', 'include/favsUtils.php', 'css/main.css', 'simple/index.php', 'js/simple.js', 'css/simple.css')}
         assert changed == expected_files
         backups = after.keys() - before_layout.keys()
         for path in expected_files:
-            assert any(str(k).startswith(str(path) + '.before-favorite-description-v2.10-')
+            assert any(str(k).startswith(str(path) + '.before-favorite-description-v2.11-')
                        and after[k] == before_layout[path] for k in backups)
     js = target / 'js/main.js'
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
@@ -97,15 +98,19 @@ def check(base, source, previous, name):
         assert js.read_bytes().count(b'AllScan Mods Keyed v2.06') == 1
         backups = list(js.parent.glob('main.js.before-keyed-v2.06-*'))
         assert len(backups) == 1
+        # Preserve the existing activity calculation when extending the editor.
         if previous and b'AllScan Mods Keyed v2.06' in previous_js:
-            assert js.read_bytes() == previous_js.replace(b"newDescription.length > 20 ", b"newDescription.length > 50 ").replace(b"Description must be 20 ", b"Description must be 50 ")
-        elif previous:
-            assert backups[0].read_bytes() == previous_js.replace(b"newDescription.length > 20 ", b"newDescription.length > 50 ").replace(b"Description must be 20 ", b"Description must be 50 ")
+            assert any(p.read_bytes() == previous_js for p in js.parent.glob('main.js.before-favorite-description-v2.11-*'))
     index = target / 'index.php'
     assert index.read_text().count('// AllScan Mods: Manage Favorites v2.03') == 1
     assert 'positions.filter(' not in index.read_text()
     assert 'Remove any existing override for this favorite before appending' not in index.read_text()
     assert 'parse_ini_string($favoriteIniText, true)' in (target / 'include/favsUtils.php').read_text()
+    # All three TouchGUI files must be patched once, including after v2.10.
+    assert (target / 'simple/index.php').read_text().count("'amCard' =>") == 1
+    assert (target / 'js/simple.js').read_text().count('escapeHtml(amCardText(channel))') == 1
+    assert (target / 'css/simple.css').read_text().count('one-line card v2.11') == 1
+    assert 'id="favoriteEditCard" maxlength="20"' in content
     before = snapshot(target)
     install(repo, name, target)
     assert before == snapshot(target)

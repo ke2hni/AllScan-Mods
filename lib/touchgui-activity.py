@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v2.11 | 2026-12-21T23:58:00-05:00 | Created by KE2HNI
 """Apply the AllScan Mods TouchGUI activity-color enhancement."""
 
 from pathlib import Path
@@ -174,6 +175,9 @@ def main():
 \t\t\t+ '<span class="channel-note"><span class="channel-note-name">' + escapeHtml(channelNote(channel)) + '</span>'
 \t\t\t+ '<span class="channel-location">' + escapeHtml(channelLocation(channel)) + '</span></span></span>';
 '''.replace("\\t", "\t")
+    # Retain the short cyan line when rebuilding a previously patched legacy card.
+    if 'function amCardText(' in js:
+        channel_markup_new = channel_markup_new.replace('escapeHtml(channelDescription(channel))', 'escapeHtml(amCardText(channel))')
     updated_js, markup_count = re.subn(channel_markup, lambda _: channel_markup_new, js, count=1)
     if markup_count != 1 or "channel-index" not in updated_js or "channel-description" not in updated_js or "channel-note" not in updated_js:
         raise SystemExit("ERROR: Expected one TouchGUI card markup block; no files changed.")

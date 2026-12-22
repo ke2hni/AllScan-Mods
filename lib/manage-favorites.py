@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""AllScan Mods v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
+"""AllScan Mods v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
+Previous v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 Previous v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 Previous v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 Original v2.01 | 2026-12-13T20:46:00-05:00 | Created by KE2HNI
@@ -82,6 +83,12 @@ handler = marker + "\n" + backend[6:] + "\n"
 if any(token in source for token in ("// AllScan Mods: Manage Favorites", "function amDeleteFavorites(", 'id="amPanel"', "AM_SCRIPT", "$amRevision", "// End Manage Favorites")):
     old = legacy in source
     prior = handler.replace(marker, legacy) if old else handler
+    # Migrate only the exact prior handler, preserving local edits on mismatch.
+    previous = prior.replace(backend.splitlines()[1] + "\n", "", 1).replace(
+        r"(?:Favorite Description v1\.93|Card v2\.11)", r"Favorite Description v1\.93")
+    upgrade = source.count(previous + start) == 1
+    if upgrade:
+        source = source.replace(previous + start, prior + start, 1)
     tail = suffix.replace("v2.03", "v2.01") if old else suffix
     blocks = (prior + start, revision + table, panel + anchor, end + prefix, tail)
     if not all(source.count(part) == 1 for part in blocks) or source.count("function amDeleteFavorites(") != 1:
@@ -94,7 +101,7 @@ if any(token in source for token in ("// AllScan Mods: Manage Favorites", "funct
         source = source.replace(prior, handler, 1).replace(prefix + installed + tail, prefix + script + suffix, 1)
     elif installed != script:
         sys.exit("ERROR: Installed Manage Favorites JavaScript differs from the current release.")
-    else:
+    elif not upgrade:
         sys.exit(0)
 else:
     source = source.replace(start, handler + start)

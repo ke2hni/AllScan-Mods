@@ -105,7 +105,14 @@ def main() -> None:
     assert "databaseDescription" in modified["favsUtils.php"]
     assert "descriptionOverride" in modified["favsUtils.php"]
     assert "channelDescription(channel)" in (UPSTREAM / "js/simple.js").read_text(encoding="utf-8")
-    # The patch helper does not touch simple/ TouchGUI buttons or their request code.
+    # Both editor fields must survive the migration and subsequent repair runs.
+    view = modified["viewUtils.php"]
+    assert view.index('id="favoriteEditOrder"') < view.index('id="favoriteEditNode"')
+    assert view.count('id="favoriteEditCard" maxlength="20"') == 1
+    assert "TouchGUI text must be 20" in modified["index.php"] and "TouchGUI text must be 20" in modified["main.js"]
+    assert 'target="_blank" rel="noopener noreferrer"' in modified["index.php"]
+    assert 'cardDescription' in modified["favsUtils.php"]
+    # This five-file editor test does not patch the TouchGUI controls.
     assert "autodiscBtn" not in modified["main.js"]
     # The v1.02/v1.03 installer-generated editor includes the same field and server action.
     assert "favoriteEditDescription" in legacy_modified["viewUtils.php"]
@@ -116,12 +123,12 @@ def main() -> None:
     assert 'Single-line 50-character favorite Description editor v2.10.' in (ROOT / 'lib/favorite-description.py').read_text(encoding='utf-8')
 
 
-    # Current installer release marker: v2.10, updated 2026-12-21T22:23:00-05:00 by KE2HNI.
+    # Current installer release marker: v2.11, updated 2026-12-21T23:54:00-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         installer = (ROOT / filename).read_text(encoding="utf-8")
         # Check the code actually sourced by each entry point.
         installer = installer.replace('source "$MODS_DIR/lib/install-shared.sh"', (ROOT / "lib/install-shared.sh").read_text(encoding="utf-8"))
-        assert "TouchGUI activity colors mod version: v2.10" in installer
+        assert "TouchGUI activity colors mod version: v2.11" in installer
         assert 'The callsign is added automatically. 50 characters max.' in installer
         assert 'favoriteEditDescriptionHint">50 characters max.' in installer
         assert 'id="favoriteEditLabel" maxlength="50"' in installer

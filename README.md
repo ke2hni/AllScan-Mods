@@ -12,7 +12,16 @@
 **AllScan Mods add TouchGUI activity colors and live `Rx%` / `LCnt` values, clickable sorting for those table columns on legacy releases, an independent Disconnect before Monitor option, and grouped editable schedules for AllScan v1.06, v1.08–v1.09 and v1.14–v1.16. Choose the Mods-only installer or the combined AllScan updater.**
 
 <!-- v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI -->
-## AllScan v1.16 and Mods v2.10
+## AllScan v1.16 and Mods v2.11
+
+<!-- v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI -->
+Order and Node Number share one row. Description still accepts 50 characters. A complete website such as `www.eastcoastreflector.com` opens in a separate tab. Bare domains default to HTTPS. Frequencies and ordinary text stay plain.
+
+**TouchGUI Description** accepts 20 printable ASCII characters without double quotes. It works even with database Description enabled. Leave it blank to shorten the current Description automatically. The cyan line loses web prefixes and trailing slashes and uses an ellipsis when needed. Tap the card to control the radio. Existing favorites need no edits.
+
+From v2.10 run `sudo ./allscan-mods.sh` and hard-refresh both pages. Save the printed backups. To undo this upgrade restore the v2.11 Manage Favorites backup first, then the matching v2.11 Description backups to their original filenames. The previous release ignores card comments. The uninstaller removes the entire AllScan installation.
+
+### v2.10 Description changes
 
 <!-- v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI -->
 Custom Favorite Descriptions now accept up to 50 printable ASCII characters on one line, including `www.eastcoastreflector.com`. Double quotes remain excluded. Clear **Use AllStarLink database Description** to enter a custom value. Favorites and TouchGUI read the same saved value. Existing overrides stay intact. Previously truncated text must be re-entered.
@@ -119,7 +128,7 @@ David merged the dashboard and TouchGUI enhancements into the official [AllScan 
 
 AllScan v1.04 includes PR #37. David later merged PR #38 and released AllScan v1.05 with the TouchGUI activity, statistics, and card-layout features integrated; v1.06, v1.08–v1.09 and v1.14–v1.16 retain those integrated features. The installers detect these upstream features and skip the legacy TouchGUI layout patch on v1.05, v1.06, v1.08–v1.09 and v1.14–v1.16. AllScan Mods still applies its separate Favorites enhancements.
 
-The installers verify the integrated PR #37 feature set on v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16 and PR #38 on v1.05-v1.06, v1.08–v1.09 and v1.14–v1.16; if required upstream features are missing, they stop before changing files. The independent TouchGUI activity, statistics, and card-layout patch applies on v1.02-v1.04. The Mods add the shared Favorites editor's call-sign-free label view, full Name display, and optional per-favorite Description override. The database Description remains the default; a custom value is saved with its favorite. TouchGUI reads the same effective Description without changing its button behavior. Legacy compatibility patches remain for v1.02 and pre-integration v1.03. v1.01 remains supported for existing Mods features but has no TouchGUI. Unknown versions are refused pending review.
+The installers verify the integrated PR #37 feature set on v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16 and PR #38 on v1.05-v1.06, v1.08–v1.09 and v1.14–v1.16; if required upstream features are missing, they stop before changing files. The independent TouchGUI activity, statistics, and card-layout patch applies on v1.02-v1.04. The Mods add the shared Favorites editor's call-sign-free label view, full Name display, and optional per-favorite Description override. The database Description remains the default; a custom value is saved with its favorite. TouchGUI uses its own optional short value or a shortened copy of the effective Description. Legacy compatibility patches remain for v1.02 and pre-integration v1.03. v1.01 remains supported for existing Mods features but has no TouchGUI. Unknown versions are refused pending review.
 
 ### Enable Scheduled Connections (AllScan v1.06, v1.08–v1.09 and v1.14–v1.16)
 
@@ -160,7 +169,7 @@ Before writing, the server verifies a private copy at `/etc/allscan/<original-fi
 - Validates the edited INI and restores its backup automatically if validation fails.
 - Rejects zero, non-numeric, and out-of-range order values; no favorite is discarded when positions conflict.
 
-AllScan’s Location remains sourced from the AllStarLink database. Description follows the database unless that favorite has an override stored as a comment in the selected favorites.ini file; the shared ASTDB file is never changed. The Favorites Name remains separate, uses the saved call-sign-free label, and its displayed width follows the full label. TouchGUI shows the same effective Description and keeps its button and card-control behavior unchanged.
+AllScan’s Location remains sourced from the AllStarLink database. Description follows the database unless that favorite has an override stored as a comment in the selected favorites.ini file; the shared ASTDB file is never changed. The Favorites Name remains separate, uses the saved call-sign-free label, and its displayed width follows the full label. TouchGUI shows the short override when available and preserves its radio controls.
 
 ### Disconnect before Monitor
 
@@ -178,8 +187,8 @@ AllScan’s Location remains sourced from the AllStarLink database. Description 
 - Polls unique public favorites one at a time in the displayed Favorites order. The existing 2-second minimum between requests and 30-second minimum refresh interval per node are retained, limiting one TouchGUI page to at most 30 statistics requests per minute. A JSON-level 429 response retries the same node after 15 seconds.
 - Places the favorite number at the upper left, with the Rx% and LCnt values stacked below it without labels to save card space. Rx values include the `%` sign. All three color fields have rounded corners. The Rx% and LCnt value text and badges are slightly larger, with compact line spacing. Card labels and metadata share a constrained, centered text column. The bold green node/callsign line aligns with the top of the # badge and is centered with the lower rows, with a visible gap before the aqua description and white note/location lines. Landscape cards give the line 1.5ch of extra width shifted left; portrait uses the matching balanced offset. Titles shrink within readable limits, then wrap inside the same card when needed; metadata keeps its existing single-line fit. Card sizing rules and the favorite-number badge size remain unchanged. Each item in that left strip uses the same color and threshold as its matching Favorites-table column: `#` for Tx/active state, green for Rx%, and blue for LCnt. Stats no longer recolor the full card; existing TouchGUI selected/connection styling remains.
 - Preserves the existing TouchGUI connection border and footer layout. Other status messages remain unchanged.
-- Each TouchGUI card shows the existing green node/callsign line and aqua ASTDB description, followed by a white favorite Name. If most of the Name text substantially matches the Description or Location, the card uses Location once; when the Name fits on one line, Location appears below it as an additional white row. A repeated country suffix such as `US` when Location is `USA` is removed from the aqua Description. This reuses existing favorite fields and adds no saved field. Description and note text fit responsively and can wrap within the card. For this test, the grid's minimum card width grows by `5ch` on desktop and narrow screens; the existing minimum card height is unchanged. The aqua description line sits 2px higher and shifts left by `0.5ch` to center it within the right column. Version 1.82 lowered the white note block 2px and added a small line gap; v1.83 adds 2px more space between white lines and lowers the block another 2px. Versions 1.84 and 1.85 tested Arial and Tahoma on the white text; v1.86 restores the original inherited Verdana-based font. Version 1.87 uses a 16px line box for wrapped white text and a 1px Name-to-Location gap to make the spacing more consistent across cards. Green and aqua rows keep their existing font styling. Aqua descriptions retain their responsive sizing up to 18px and scale down to 13px. White note/location text retains its responsive sizing. The green-to-aqua gap is reduced by 3px. A small fit buffer and bounded horizontal scaling keep near-fit descriptions on one line; scaled text can paint beyond its unscaled clipping box, while longer text still wraps. The extra width flows into the right text column.
-- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.10` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
+- Each TouchGUI card shows the existing green node/callsign line and aqua one-line description, followed by a white favorite Name. If most of the Name text substantially matches the Description or Location, the card uses Location once; when the Name fits on one line, Location appears below it as an additional white row. A repeated country suffix such as `US` when Location is `USA` is removed from the aqua Description. This reuses existing favorite fields and adds no saved field. Description and note text fit responsively and can wrap within the card. For this test, the grid's minimum card width grows by `5ch` on desktop and narrow screens; the existing minimum card height is unchanged. The aqua description line sits 2px higher and shifts left by `0.5ch` to center it within the right column. Version 1.82 lowered the white note block 2px and added a small line gap; v1.83 adds 2px more space between white lines and lowers the block another 2px. Versions 1.84 and 1.85 tested Arial and Tahoma on the white text; v1.86 restores the original inherited Verdana-based font. Version 1.87 uses a 16px line box for wrapped white text and a 1px Name-to-Location gap to make the spacing more consistent across cards. Green and aqua rows keep their existing font styling. Aqua descriptions retain their responsive sizing up to 18px and scale down to 13px. White note/location text retains its responsive sizing. The green-to-aqua gap is reduced by 3px. A small fit buffer and bounded horizontal scaling keep near-fit descriptions on one line; scaled text can paint beyond its unscaled clipping box, while longer text still wraps. The extra width flows into the right text column.
+- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.11` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
 - TouchGUI card labels and their node/callsign metadata use responsive text sizing. Long card titles shrink no smaller than 14px on larger screens or 12px on narrow screens, then wrap within the existing card width. New editor labels are limited to 50 characters. In portrait orientation only, the node/callsign metadata may shrink to 10px to fit its single line; the existing landscape sizing remains unchanged.
 - The legacy Mods TouchGUI patch applies to AllScan v1.02-v1.04. AllScan v1.05, v1.06, v1.08–v1.09 and v1.14–v1.16 include these TouchGUI features upstream; v1.01 has no TouchGUI.
 - On integrated v1.03/v1.04, the installer creates timestamped backups for the TouchGUI patch. On v1.05, v1.06, v1.08–v1.09 and v1.14–v1.16, it verifies PR #38 and keeps the upstream TouchGUI layout. On v1.15 the shared activity calculation also updates the TouchGUI badges.
@@ -234,7 +243,7 @@ The installer:
 - On v1.02-v1.06, v1.08–v1.09 and v1.14–v1.16, also backs up and patches `include/favsUtils.php`, where upstream builds Favorites rows; the v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16 integrated path also backs up and patches `css/main.css` for the Name column width.
 - On v1.02 and v1.03, also patches `css/simple.css` so the AllScan link remains visible in TouchGUI portrait mode; v1.01 is unchanged.
 - On AllScan v1.06, v1.08–v1.09 and v1.14–v1.16, the v1.97 mod adds grouped per-node Schedule rows and per-action editing while retaining the existing `schedule.json` format and cron runner. Version 1.98 places the form beside a bounded, independently scrolling schedule list on desktop; narrow layouts stack the list below the form. Other AllScan versions are unchanged. The shared implementation is `lib/scheduled-actions.py`, called by both installers.
-- On AllScan v1.02-v1.06, v1.08–v1.09 and v1.14–v1.16, adds the optional per-favorite Description editor to the shared main-page dialog; the database remains the default, and TouchGUI consumes the same effective Description without changing button behavior. On integrated PR #37 v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16, it also retains the single-field Favorites editor and adds its call-sign-free, 50-character label view. The independent TouchGUI activity, statistics, and text-layout enhancement applies to v1.02-v1.04; v1.05, v1.06, v1.08–v1.09 and v1.14–v1.16 include PR #38 upstream.
+- On AllScan v1.02-v1.06, v1.08–v1.09 and v1.14–v1.16, adds the optional per-favorite Description editor to the shared main-page dialog; the database remains the default, and TouchGUI uses the card override or a compact fallback. On integrated PR #37 v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16, it also retains the single-field Favorites editor and adds its call-sign-free, 50-character label view. The independent TouchGUI activity, statistics, and text-layout enhancement applies to v1.02-v1.04; v1.05, v1.06, v1.08–v1.09 and v1.14–v1.16 include PR #38 upstream.
 - The TouchGUI, Favorites editor-label, Favorites Description, and scheduled-actions helpers are included under `lib/`; keep the `lib` directory beside the installer files when running either script.
 - Preserves v1.03's TouchGUI selected-favorites-file link behavior and its duplicate-favorite handling in upstream code.
 - At phone widths, including portrait mode, stacks the TouchGUI status and extra-connection panels so text and controls do not overlap or overflow.
@@ -256,11 +265,15 @@ index.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, 
 include/viewUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
 js/main.js.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
 include/favsUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
-index.php.before-favorite-description-v2.10-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
-include/viewUtils.php.before-favorite-description-v2.10-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
-js/main.js.before-favorite-description-v2.10-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
-include/favsUtils.php.before-favorite-description-v2.10-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
-css/main.css.before-favorite-description-v2.10-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
+simple/index.php.before-favorite-description-v2.11-*
+js/simple.js.before-favorite-description-v2.11-*
+css/simple.css.before-favorite-description-v2.11-*
+index.php.before-manage-favorites-v2.11-*
+index.php.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
+include/viewUtils.php.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
+js/main.js.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
+include/favsUtils.php.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
+css/main.css.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
 include/favsUtils.php.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
 css/main.css.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09 and v1.14–v1.16)
 css/simple.css.before-touchgui-activity-YYYYMMDD-HHMMSS (integrated v1.03 and v1.04; not created on v1.05, v1.06, v1.08–v1.09 or v1.14–v1.16)
@@ -470,6 +483,7 @@ The Favorites editor, page layout, Save & Close workflow, validation, backups, A
 
 | Version | Changes |
 |:--|:--|
+| v2.11 | Adds clickable dashboard websites, a compact editor and independent one-line TouchGUI descriptions. |
 | v2.10 | Raises custom Favorite Descriptions to 50 characters in both installers. |
 | v2.09 | Integrates v1.16 timestamp tracking and Parrot filtering in both views. |
 | v2.08 | Moves Local Mon immediately after Monitor in both installation paths. |
@@ -524,7 +538,7 @@ The Favorites editor, page layout, Save & Close workflow, validation, backups, A
 | v1.55 | Centers the portrait node/callsign line and sizes aqua descriptions from 13px to 18px based on rendered width |
 | v1.54 | Reduces the aqua description text from 14px to 13px while preserving responsive fitting |
 | v1.53 | Moves the aqua row up 2px and fits each text row against the full available width before wrapping |
-| v1.52 | Adds aqua ASTDB descriptions and white favorite notes/location to TouchGUI cards, and widens the test cards by 5ch |
+| v1.52 | Adds aqua one-line descriptions and white favorite notes/location to TouchGUI cards, and widens the test cards by 5ch |
 | v1.51 | Adds the callsign after the node number in the TouchGUI connected banner when one is available |
 | v1.50 | Reduces the landscape shift to 0.75ch while retaining 1.5ch of extra width, moving the bold line right without changing portrait |
 | v1.49 | Shifts the bold node/callsign line left and gives it more width in landscape only; portrait is unchanged |

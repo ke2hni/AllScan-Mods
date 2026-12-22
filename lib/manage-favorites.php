@@ -1,4 +1,5 @@
 <?php
+// AllScan Mods v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 // AllScan Mods v2.01 | 2026-12-13T20:46:00-05:00 | Created by KE2HNI
 // Embedded in index.php after AllScan authenticates the user. No standalone endpoint.
 function amDeleteRows($bytes, $nodes) {
@@ -19,7 +20,7 @@ function amDeleteRows($bytes, $nodes) {
     $label = null;
     foreach ($lines as $i => $raw) {
         $line = trim($raw);
-        if (preg_match('/^; AllScan Mods Favorite Description v1\.93 ([0-9]{4,8}) (?:[A-Za-z0-9+\/=]+|-)$/D', $line, $m)
+        if (preg_match('/^; AllScan Mods (?:Favorite Description v1\.93|Card v2\.11) ([0-9]{4,8}) (?:[A-Za-z0-9+\/=]+|-)$/D', $line, $m)
             && isset($wanted[$m[1]]))
             $drop[$i] = true;
         if ($line === '' || $line[0] === ';' || $line[0] === '#') continue;

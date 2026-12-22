@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 # AllScan Mods v2.02 compatibility update, 2026-12-17T10:51:00-05:00 by KE2HNI.
@@ -350,10 +351,136 @@ def patch_css(source: str) -> str:
     return source
 
 
+# v2.11 keeps the dashboard text independent of the optional one-line card value.
+def card_editor(index, view, js, favs, css):
+    def swap(text, old, new):
+        return replace_once(text, old, new, "TouchGUI Description: " + old[:44])
+
+    if 'amCardOverrides' not in favs:
+        favs = swap(favs, '$favoriteDescriptionOverrides = [];',
+                    '$favoriteDescriptionOverrides = [];\n\t$amCardOverrides = [];')
+        anchor = 'foreach($favoriteDescriptionLines as $favoriteDescriptionLine) {'
+        favs = swap(favs, anchor, anchor + r"""
+            // Read both kinds of override from the same INI snapshot.
+            if(preg_match('/^; AllScan Mods Card v2\.11 ([0-9]{4,8}) ([A-Za-z0-9+\/=]+)$/D', trim($favoriteDescriptionLine), $card)) {
+                $short = base64_decode($card[2], true);
+                if($short !== false && preg_match('/^[ -~]{1,20}$/D', $short))
+                    $amCardOverrides[$card[1]] = $short;
+                continue;
+            }""")
+        favs = swap(favs, "'descriptionOverride'=>", "'cardDescription'=>$amCardOverrides[$m[0]] ?? '', 'descriptionOverride'=>")
+    if 'data-fav-card=' not in index:
+        anchor = "$favEditData = $favsData['favs'][$f[0]] ?? null;"
+        index = swap(index, anchor, anchor + r"""
+        // Only the table cell gets an anchor. Keep the raw editor values as text.
+        $amCard = htmlspecialchars($favEditData->cardDescription ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $amText = trim((string)($f[3] ?? ''));
+        $f[3] = $favEditDescription;
+        if(preg_match('~^(?:https?://)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::[0-9]{1,5})?(?:[/?#][^\s<>"]*)?$~iD', $amText)) {
+            $amURL = preg_match('~^https?://~i', $amText) ? $amText : 'https://' . $amText;
+            if(filter_var($amURL, FILTER_VALIDATE_URL))
+                $f[3] = '<a class="amWebsite" target="_blank" rel="noopener noreferrer" href="' .
+                    htmlspecialchars($amURL, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . $favEditDescription . '</a>';
+        }""")
+        anchor = '''. '" data-fav-description="' . $favEditDescription'''
+        index = swap(index, anchor, '''. '" data-fav-card="' . $amCard\n\t\t''' + anchor)
+        anchor = "$useDbDescription = isset($parms['editdescdb']) && $parms['editdescdb'] === '1';"
+        index = swap(index, anchor, anchor + r"""
+        // A cached pre-v2.11 editor must not silently clear a saved card value.
+        $amShort = $parms['editcard'] ?? null;
+        if($amShort !== null && (!is_string($amShort) || !preg_match('/^[ !#-~]{0,20}$/D', $amShort))) {
+            $msg[] = error("TouchGUI text must be 20 plain-text characters or fewer without double quotes.");
+            break;
+        }
+        if($amShort !== null) $amShort = trim($amShort);""")
+        anchor = 'function($line) use ($originalNode, $node) {'
+        index = swap(index, anchor, r"""function($line) use ($originalNode, $node, &$amShort) {
+            if(preg_match('/^; AllScan Mods Card v2\.11 ([0-9]{4,8}) ([A-Za-z0-9+\/=]+)$/D', trim($line), $card)) {
+                if($card[1] === $originalNode && $amShort === null)
+                    $amShort = base64_decode($card[2], true);
+                return $card[1] !== $originalNode && $card[1] !== $node;
+            }""")
+        anchor = "$favs[] = '; AllScan Mods Favorite Description v1.93 '"
+        pos = index.index(anchor)
+        # Insert before the database conditional to preserve the matching else.
+        pos = index.rindex('if(!$useDbDescription)', 0, pos)
+        index = index[:pos] + """if(is_string($amShort) && $amShort !== '')
+            $favs[] = '; AllScan Mods Card v2.11 ' . $node . ' ' . base64_encode($amShort);
+        """ + index[pos:]
+        # A single delete must remove both metadata records.
+        line = next((s for s in index.splitlines() if 'return preg_match' in s and 'Favorite Description' in s and 'preg_quote' in s), None)
+        if not line:
+            raise SystemExit("ERROR: Missing single-delete metadata filter.")
+        index = swap(index, line, r"""                return !preg_match('/^; AllScan Mods (?:Favorite Description v1\.93|Card v2\.11) ' . preg_quote((string)$node, '/') . ' /', trim($line));""")
+    if 'id="favoriteEditCard"' not in view:
+        fields = re.search(r'(<label for="favoriteEditNode">[^<]+</label>\s*<input [^>]*id="favoriteEditNode"[^>]*>)\s*(<label for="favoriteEditOrder">[^<]+</label>\s*<input [^>]*id="favoriteEditOrder"[^>]*>)', view)
+        if not fields:
+            raise SystemExit("ERROR: Unrecognized Order or Node field.")
+        view = swap(view, fields[0], '<div class="amOrderNode"><div>' + fields[2] + '</div><div>' + fields[1] + '</div></div>')
+        anchor = '<input type=hidden id="editdescdb" name="editdescdb" value="1">'
+        view = swap(view, anchor, anchor + '\n<input type=hidden id="editcard" name="editcard" value="">')
+        anchor = 'Use AllStarLink database Description</label></div>'
+        view = swap(view, anchor, anchor + """
+<label for="favoriteEditCard">TouchGUI Description <small>(optional)</small></label>
+<input type="text" id="favoriteEditCard" maxlength="20" aria-describedby="amCardHint">
+<div id="amCardHint" class="favoriteEditDescriptionHint">20 max. Blank uses a shortened Description.</div>
+""".rstrip())
+    if 'rnode.dataset.amCard' not in js:
+        anchor = "rnode.dataset.favoriteDescriptionCustom = cell.getAttribute('data-fav-description-custom') || '0';"
+        js = swap(js, anchor, anchor + "\n\trnode.dataset.amCard = cell.getAttribute('data-fav-card') || '';")
+        anchor = "var descriptionInput = document.getElementById('favoriteEditDescription');"
+        js = swap(js, anchor, anchor + "\n\tdocument.getElementById('favoriteEditCard').value = rnode.dataset.amCard || '';")
+        anchor = "document.getElementById('editdesc').value = newDescription;"
+        js = swap(js, anchor, """var card = document.getElementById('favoriteEditCard').value.trim();
+    if(!/^[ !#-~]{0,20}$/.test(card)) {
+        alert('TouchGUI text must be 20 plain-text characters or fewer without double quotes.');
+        return false;
+    }
+    document.getElementById('editcard').value = card;
+    """ + anchor)
+    if '.amOrderNode' not in css:
+        css += """
+/* AllScan Mods v2.11: compact number fields and dashboard-only web links. */
+.favEditPanel .amOrderNode {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:12px}
+.favEditPanel .amOrderNode input {box-sizing:border-box;width:100%;min-width:0;height:31px;margin:2px 0 5px;padding:5px 7px;font-size:14px}
+#favs a.amWebsite {color:inherit;text-decoration:underline;text-underline-offset:2px}
+#favs a.amWebsite:hover,#favs a.amWebsite:focus {color:#72deff}
+"""
+    return index, view, js, favs, css
+
+
+def card_display(page, script, style):
+    # Retain the full desc for Parrot checks, Name cleanup and the connected banner.
+    if "'amCard' =>" not in page:
+        anchor = "'desc' => $f[3],"
+        page = replace_once(page, anchor, anchor + "\n\t\t'amCard' => $favsData['favs'][$f[0]]->cardDescription ?? '',", "TouchGUI card data")
+    if 'function amCardText(' not in script:
+        anchor = 'function channelDescription(channel) {'
+        script = replace_once(script, anchor, r"""// AllScan Mods v2.11: shorten only the cyan card line, never the saved value.
+function amCardText(channel) {
+    if(channel.amCard) return channel.amCard;
+    let text = channelDescription(channel);
+    if(/^(?:https?:\/\/|www\.)/i.test(text))
+        text = text.replace(/^(?:https?:\/\/)?(?:www\.)?/i, '').replace(/\/+$/, '');
+    const chars = Array.from(text);
+    return chars.length > 20 ? chars.slice(0, 19).join('') + '…' : text;
+}
+""" + anchor, "TouchGUI description formatter")
+        script = replace_once(script, 'escapeHtml(channelDescription(channel))', 'escapeHtml(amCardText(channel))', "TouchGUI card text")
+    if 'escapeHtml(amCardText(channel))' not in script:
+        raise SystemExit("ERROR: Incomplete TouchGUI card renderer.")
+    if '/* AllScan Mods: one-line card v2.11 */' not in style:
+        style += """
+/* AllScan Mods: one-line card v2.11 */
+.channel-description {white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
+"""
+    return page, script, style
+
+
 def main() -> None:
-    if len(sys.argv) != 6:
-        raise SystemExit("Usage: favorite-description.py INDEX_PHP VIEWUTILS_PHP MAIN_JS FAVSUTILS_PHP MAIN_CSS")
-    index_path, view_path, js_path, favs_path, css_path = map(Path, sys.argv[1:])
+    if len(sys.argv) not in (6, 9):
+        raise SystemExit("Usage: favorite-description.py INDEX_PHP VIEWUTILS_PHP MAIN_JS FAVSUTILS_PHP MAIN_CSS [SIMPLE_INDEX SIMPLE_JS SIMPLE_CSS]")
+    index_path, view_path, js_path, favs_path, css_path = map(Path, sys.argv[1:6])
     # Prepare every changed file in memory first, so a mismatch never partially edits staged inputs.
     changed = {
         index_path: patch_index(index_path.read_text(encoding="utf-8")),
@@ -362,6 +489,12 @@ def main() -> None:
         favs_path: patch_favs(favs_path.read_text(encoding="utf-8")),
         css_path: patch_css(css_path.read_text(encoding="utf-8")),
     }
+    # Stage the editor and card changes together before publishing any file.
+    editor = card_editor(*changed.values())
+    changed = dict(zip(changed, editor))
+    if len(sys.argv) == 9:
+        paths = list(map(Path, sys.argv[6:]))
+        changed.update(zip(paths, card_display(*(path.read_text(encoding='utf-8') for path in paths))))
     # Do not publish a mix of old and new limits after a partial restore.
     for path, token in ((index_path, 'strlen($newDescription) > 50 '),
                         (js_path, 'newDescription.length > 50 '),

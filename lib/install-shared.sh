@@ -1,3 +1,4 @@
+# v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # These releases share live sorting and the hybrid renderer installer.
@@ -132,7 +133,7 @@ apply_manage_favorites_live() (
     fi
     if command -v php >/dev/null 2>&1; then php -l "$tmp/index.php" >/dev/null; fi
     if command -v node >/dev/null 2>&1; then node --check "$MODS_DIR/lib/manage-favorites.js"; fi
-    backup=$INDEX_FILE.before-manage-favorites-v2.03-$(date +%Y%m%d-%H%M%S-%N)
+    backup=$INDEX_FILE.before-manage-favorites-v2.11-$(date +%Y%m%d-%H%M%S-%N)
     [[ ! -e $backup ]] || { echo "ERROR: Backup already exists: $backup" >&2; return 1; }
     cp -a -- "$INDEX_FILE" "$backup"
     if ! cp -- "$tmp/index.php" "$INDEX_FILE" || ! cmp -s "$tmp/index.php" "$INDEX_FILE"; then
@@ -267,9 +268,17 @@ PY
 }
 
 apply_favorite_description_live() (
-    # Check each limit independently so partial migrations also resume.
+    # Check every layer so restoring a single file repairs its card support.
     # A restored pre-Description main.js needs repair even when PHP and CSS match.
-    if grep -Fq 'function toggleFavoriteDescriptionSource()' "$JS_FILE" &&
+    if grep -Fq 'data-fav-card=' "$INDEX_FILE" &&
+       grep -Fq 'id="favoriteEditCard" maxlength="20"' "$VIEW_FILE" &&
+       grep -Fq 'rnode.dataset.amCard' "$JS_FILE" &&
+       grep -Fq 'amCardOverrides' "$FAVS_UTILS_FILE" &&
+       grep -Fq '.amOrderNode' "$CSS_FILE" &&
+       grep -Fq "'amCard' =>" "$SIMPLE_INDEX_FILE" &&
+       grep -Fq 'escapeHtml(amCardText(channel))' "$SIMPLE_JS_FILE" &&
+       grep -Fq 'one-line card v2.11' "$SIMPLE_CSS_FILE" &&
+       grep -Fq 'function toggleFavoriteDescriptionSource()' "$JS_FILE" &&
        grep -Fq "getElementById('editdescdb').value = useDatabaseDescription" "$JS_FILE" &&
        grep -Fq 'id="editdescdb"' "$VIEW_FILE" &&
        ! grep -Fq '$favoriteDescriptionLines = @file($favsFile, FILE_IGNORE_NEW_LINES);' "$FAVS_UTILS_FILE" &&
@@ -296,8 +305,12 @@ apply_favorite_description_live() (
     trap 'rm -rf -- "$work_dir"' EXIT
     staged=("$work_dir/index.php" "$work_dir/viewUtils.php" "$work_dir/main.js" "$work_dir/favsUtils.php" "$work_dir/main.css")
     originals=("$INDEX_FILE" "$VIEW_FILE" "$JS_FILE" "$FAVS_UTILS_FILE" "$CSS_FILE")
+    staged+=("$work_dir/simple-index.php" "$work_dir/simple.js" "$work_dir/simple.css")
+    originals+=("$SIMPLE_INDEX_FILE" "$SIMPLE_JS_FILE" "$SIMPLE_CSS_FILE")
     for i in "${!originals[@]}"; do cp -- "${originals[$i]}" "${staged[$i]}"; done
-    python3 "$FAVORITE_DESCRIPTION_PATCH" "${staged[0]}" "${staged[1]}" "${staged[2]}" "${staged[3]}" "${staged[4]}"
+    python3 "$FAVORITE_DESCRIPTION_PATCH" "${staged[@]}"
+    if command -v node >/dev/null 2>&1; then node --check "${staged[6]}"; fi
+    if command -v php >/dev/null 2>&1; then php -l "${staged[5]}" >/dev/null; fi
     if command -v node >/dev/null 2>&1; then node --check "${staged[2]}"; fi
     if command -v php >/dev/null 2>&1; then
         php -l "${staged[0]}" >/dev/null
@@ -308,7 +321,7 @@ apply_favorite_description_live() (
         if cmp -s "${originals[$i]}" "${staged[$i]}"; then continue; fi
         # A rapid upgrade or repair may share a second with an existing backup.
         timestamp=$(date +%Y%m%d-%H%M%S-%N)
-        backups[$i]=${originals[$i]}.before-favorite-description-v2.10-$timestamp
+        backups[$i]=${originals[$i]}.before-favorite-description-v2.11-$timestamp
         [[ ! -e ${backups[$i]} ]] || { rm -rf -- "$work_dir"; echo "ERROR: Description backup path already exists; no files changed." >&2; return 1; }
     done
     for i in "${!originals[@]}"; do
@@ -696,6 +709,10 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
     apply_scheduled_actions_live
     apply_favorite_editor_label_live
     apply_favorites_name_auto_width_live
+    # Legacy TouchGUI needs the upstream-style card renderer before we can extend it.
+    if [[ $allscan_version == v1.03 || $allscan_version == v1.04 ]]; then
+        apply_touchgui_activity_live
+    fi
     apply_favorite_description_live
     # Install after the shared editor, including upgrades from v2.00.
     apply_manage_favorites_live
@@ -707,12 +724,11 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
 
     esac
     if [[ $live_sort == true ]]; then
-        echo "Upstream TouchGUI layout and polling retained with shared hybrid Keyed activity."
+        echo "TouchGUI uses compact descriptions, upstream polling and shared hybrid Keyed activity."
     elif [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]]; then
-        echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."
+        echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). Compact descriptions use the existing card layout."
     else
-        echo "Checking the independent TouchGUI activity, statistics, and card-layout features."
-        apply_touchgui_activity_live
+        echo "Legacy TouchGUI activity and compact descriptions checked."
     fi
     exit 0
 fi
