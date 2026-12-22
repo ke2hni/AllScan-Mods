@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v8 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v7 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v6 | 2026-12-20T14:57:00-05:00 | Created by KE2HNI
 # v5 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
@@ -6,7 +7,7 @@
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.08 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.09 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,14 +63,17 @@ def check(base, source, previous, name):
     controls = content.split('value="Monitor"', 1)[1].split('<br>', 1)[0]
     assert 'value="Local Mon"' in controls and 'localmonitor' in controls
     assert 'value="DTMF"' not in controls and 'value="Add Favorite"' not in controls
-    if previous and before_layout is not None and any('before-local-mon-' in str(k) for k in before_layout):
-        assert snapshot(target) == before_layout
-    elif previous and before_layout is not None:
+    # A v2.09 upgrade changes only three editor files, with recoverable originals.
+    assert 'id="favoriteEditDescription" maxlength="50"' in content
+    if previous and before_layout is not None:
         after = snapshot(target)
-        backup, = after.keys() - before_layout.keys()
-        assert backup.name.startswith('viewUtils.php.before-local-mon-v2.08-')
-        assert after.pop(backup) == before_layout[view.relative_to(target)]
-        assert [k for k in after if after[k] != before_layout[k]] == [view.relative_to(target)]
+        changed = {k for k in before_layout if after[k] != before_layout[k]}
+        expected_files = {Path(f) for f in ('index.php', 'include/viewUtils.php', 'js/main.js')}
+        assert changed == expected_files
+        backups = after.keys() - before_layout.keys()
+        for path in expected_files:
+            assert any(str(k).startswith(str(path) + '.before-favorite-description-v2.10-')
+                       and after[k] == before_layout[path] for k in backups)
     js = target / 'js/main.js'
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
@@ -94,9 +98,9 @@ def check(base, source, previous, name):
         backups = list(js.parent.glob('main.js.before-keyed-v2.06-*'))
         assert len(backups) == 1
         if previous and b'AllScan Mods Keyed v2.06' in previous_js:
-            assert js.read_bytes() == previous_js
+            assert js.read_bytes() == previous_js.replace(b"newDescription.length > 20 ", b"newDescription.length > 50 ").replace(b"Description must be 20 ", b"Description must be 50 ")
         elif previous:
-            assert backups[0].read_bytes() == previous_js
+            assert backups[0].read_bytes() == previous_js.replace(b"newDescription.length > 20 ", b"newDescription.length > 50 ").replace(b"Description must be 20 ", b"Description must be 50 ")
     index = target / 'index.php'
     assert index.read_text().count('// AllScan Mods: Manage Favorites v2.03') == 1
     assert 'positions.filter(' not in index.read_text()
@@ -108,7 +112,7 @@ def check(base, source, previous, name):
 
     # Simulate restoring just the pre-Description JavaScript on a patched site.
     expected = js.read_bytes()
-    backup = next(js.parent.glob('main.js.before-favorite-description-*'))
+    backup = next(p for p in js.parent.glob('main.js.before-favorite-description-*') if b'function toggleFavoriteDescriptionSource()' not in p.read_bytes())
     restored = backup.read_bytes()
     assert b'function toggleFavoriteDescriptionSource()' not in restored
     js.write_bytes(restored)

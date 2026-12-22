@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check v1.95 Favorites editor styling and v1.94 Description editing behavior."""
+"""Check v1.95 Favorites editor styling and v2.10 Description editing behavior."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -36,17 +36,21 @@ def patch_fixture(source_dir: Path, migrate_120_limit: bool = False) -> dict[str
             for filename in ("index.php", "main.js"):
                 path = paths[filename]
                 content = path.read_text(encoding="utf-8")
-                content = content.replace("$newDescription) > 20", "$newDescription) > 120")
-                content = content.replace("newDescription.length > 20", "newDescription.length > 120")
-                content = content.replace("Description must be 20 plain-text characters", "Description must be 120 plain-text characters")
+                content = content.replace("$newDescription) > 50", "$newDescription) > 120")
+                content = content.replace("newDescription.length > 50", "newDescription.length > 120")
+                content = content.replace("Description must be 50 plain-text characters", "Description must be 120 plain-text characters")
                 path.write_text(content, encoding="utf-8")
             view = paths["viewUtils.php"]
-            content = view.read_text(encoding="utf-8").replace('<input type="text" id="favoriteEditDescription" maxlength="20">', '<textarea id="favoriteEditDescription" maxlength="120" rows="3"></textarea>').replace('20 characters max.', '120 characters max.')
+            content = view.read_text(encoding="utf-8").replace('<input type="text" id="favoriteEditDescription" maxlength="50">', '<textarea id="favoriteEditDescription" maxlength="120" rows="3"></textarea>').replace('favoriteEditDescriptionHint">50 characters max.', 'favoriteEditDescriptionHint">120 characters max.')
             view.write_text(content, encoding="utf-8")
             subprocess.run(args, check=True, capture_output=True, text=True)
-            assert '<input type="text" id="favoriteEditDescription" maxlength="20">' in view.read_text(encoding="utf-8")
+            assert '<input type="text" id="favoriteEditDescription" maxlength="50">' in view.read_text(encoding="utf-8")
             assert '<textarea id="favoriteEditDescription"' not in view.read_text(encoding="utf-8")
-            assert '20 characters max.' in view.read_text(encoding="utf-8")
+            assert '50 characters max.' in view.read_text(encoding="utf-8")
+        # Check all three layers after installing or migrating the older textarea.
+        assert 'strlen($newDescription) > 50 ' in paths['index.php'].read_text()
+        assert 'newDescription.length > 50 ' in paths['main.js'].read_text()
+        assert 'id="favoriteEditDescription" maxlength="50"' in paths['viewUtils.php'].read_text()
         # A second pass must leave supported v1.93 files unchanged.
         before = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
         subprocess.run(args, check=True, capture_output=True, text=True)
@@ -86,10 +90,10 @@ def main() -> None:
             subprocess.run(["node", "--check", paths[2]], check=True)
     legacy_modified = patch_fixture(legacy)
     assert 'id="favoriteEditDescription"' in modified["viewUtils.php"]
-    assert '<input type="text" id="favoriteEditDescription" maxlength="20">' in modified["viewUtils.php"]
+    assert '<input type="text" id="favoriteEditDescription" maxlength="50">' in modified["viewUtils.php"]
     assert '<textarea id="favoriteEditDescription"' not in modified["viewUtils.php"]
-    assert 'Single-line 20-character favorite Description editor v1.94.' in modified["viewUtils.php"]
-    assert '20 characters max.' in modified["viewUtils.php"]
+    assert 'Single-line 50-character favorite Description editor v2.10.' in modified["viewUtils.php"]
+    assert '50 characters max.' in modified["viewUtils.php"]
     assert "Favorites Order field outline v1.95." in modified["main.css"]
     assert ".favEditPanel #favoriteEditOrder {border:2px solid hsl(240,40%,60%);}" in modified["main.css"]
     assert 'The callsign is added automatically. 50 characters max.' in modified["viewUtils.php"]
@@ -105,27 +109,30 @@ def main() -> None:
     assert "autodiscBtn" not in modified["main.js"]
     # The v1.02/v1.03 installer-generated editor includes the same field and server action.
     assert "favoriteEditDescription" in legacy_modified["viewUtils.php"]
-    assert "20 characters max." in legacy_modified["viewUtils.php"]
+    assert "50 characters max." in legacy_modified["viewUtils.php"]
     assert legacy_modified["viewUtils.php"].index('id="favoriteEditLabel"') < legacy_modified["viewUtils.php"].index('class="favoriteEditHint"') < legacy_modified["viewUtils.php"].index('id="favoriteEditDescription"')
-    assert "Description must be 20 plain-text characters" in legacy_modified["index.php"]
+    assert "Description must be 50 plain-text characters" in legacy_modified["index.php"]
 
-    assert 'Single-line 20-character favorite Description editor v1.94.' in (ROOT / 'lib/favorite-description.py').read_text(encoding='utf-8')
+    assert 'Single-line 50-character favorite Description editor v2.10.' in (ROOT / 'lib/favorite-description.py').read_text(encoding='utf-8')
 
 
-    # Current installer release marker: v2.09, updated 2026-12-21T21:57:00-05:00 by KE2HNI.
+    # Current installer release marker: v2.10, updated 2026-12-21T22:23:00-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         installer = (ROOT / filename).read_text(encoding="utf-8")
         # Check the code actually sourced by each entry point.
         installer = installer.replace('source "$MODS_DIR/lib/install-shared.sh"', (ROOT / "lib/install-shared.sh").read_text(encoding="utf-8"))
-        assert "TouchGUI activity colors mod version: v2.09" in installer
+        assert "TouchGUI activity colors mod version: v2.10" in installer
         assert 'The callsign is added automatically. 50 characters max.' in installer
-        assert 'favoriteEditDescriptionHint">20 characters max.' in installer
+        assert 'favoriteEditDescriptionHint">50 characters max.' in installer
         assert 'id="favoriteEditLabel" maxlength="50"' in installer
-        assert 'id="favoriteEditDescription" maxlength="20"' in installer
+        assert 'id="favoriteEditDescription" maxlength="50"' in installer
+        # The embedded v1.01 form must agree with the shared PHP and JS validators.
+        assert "newDescription.length > 50 ||" in installer
+        assert "strlen($newDescription) > 50 ||" in installer
         assert 'newLabel.length > 50' in installer
         assert "apply_favorite_description_live" in installer
         assert '"$FAVORITE_DESCRIPTION_PATCH" "$stage_index" "$stage_view" "$stage_js" "$stage_favs_utils" "$stage_css"' in installer
-    print("PASS: the single-line 20-character Description editor patches idempotently and leaves TouchGUI button code untouched.")
+    print("PASS: the single-line 50-character Description editor patches idempotently and leaves TouchGUI button code untouched.")
     print("PASS: database Description remains the default; override metadata flows through the shared Favorites row.")
 
 

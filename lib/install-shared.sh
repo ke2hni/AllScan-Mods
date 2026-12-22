@@ -1,3 +1,4 @@
+# v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # These releases share live sorting and the hybrid renderer installer.
 live_sort=false
@@ -163,7 +164,7 @@ favorite_editor_label_present() {
     grep -Fq '<!-- AllScan Mods: 50-character call-sign-free Favorites editor label v1.94. -->' "$VIEW_FILE" &&
     grep -Fq 'favoriteEditDescription' "$VIEW_FILE" &&
     grep -Fq 'favoriteEditDescriptionHint' "$VIEW_FILE" &&
-    grep -Fq 'id="favoriteEditDescription" maxlength="20"' "$VIEW_FILE" &&
+    grep -Eq 'id="favoriteEditDescription" maxlength="(20|50|120)"' "$VIEW_FILE" &&
     grep -Fq 'Favorites Description editor v1.93.' "$INDEX_FILE" &&
     grep -Fq 'favoriteEditDescriptionHint' "$CSS_FILE" &&
     grep -Fq 'Call-sign-free Favorites editor value v1.43.' "$FAVS_UTILS_FILE" &&
@@ -266,6 +267,7 @@ PY
 }
 
 apply_favorite_description_live() (
+    # Check each limit independently so partial migrations also resume.
     # A restored pre-Description main.js needs repair even when PHP and CSS match.
     if grep -Fq 'function toggleFavoriteDescriptionSource()' "$JS_FILE" &&
        grep -Fq "getElementById('editdescdb').value = useDatabaseDescription" "$JS_FILE" &&
@@ -274,9 +276,12 @@ apply_favorite_description_live() (
        ! grep -Fq 'Remove any existing override for this favorite before appending' "$INDEX_FILE" &&
        grep -Fq 'Favorites Description editor v1.93.' "$INDEX_FILE" &&
        grep -Fq 'favoriteEditDescriptionHint' "$VIEW_FILE" &&
-       grep -Fq '20 characters max.' "$VIEW_FILE" &&
-       grep -Fq 'maxlength="20"' "$VIEW_FILE" &&
-       grep -Fq 'id="favoriteEditDescription" maxlength="20"' "$VIEW_FILE" &&
+       grep -Fq 'favoriteEditDescriptionHint">50 characters max.' "$VIEW_FILE" &&
+       grep -Fq 'id="favoriteEditDescription" maxlength="50"' "$VIEW_FILE" &&
+       grep -Fq 'strlen($newDescription) > 50 ' "$INDEX_FILE" &&
+       grep -Fq 'newDescription.length > 50 ' "$JS_FILE" &&
+       grep -Fq 'Description must be 50 plain-text characters' "$INDEX_FILE" &&
+       grep -Fq 'Description must be 50 plain-text characters' "$JS_FILE" &&
        ! grep -Fq '<textarea id="favoriteEditDescription"' "$VIEW_FILE" &&
        grep -Fq 'favoriteEditDescriptionHint' "$CSS_FILE" &&
        grep -Fq 'Favorites Order field outline v1.95.' "$CSS_FILE" &&
@@ -303,7 +308,7 @@ apply_favorite_description_live() (
         if cmp -s "${originals[$i]}" "${staged[$i]}"; then continue; fi
         # A rapid upgrade or repair may share a second with an existing backup.
         timestamp=$(date +%Y%m%d-%H%M%S-%N)
-        backups[$i]=${originals[$i]}.before-favorite-description-v1.93-$timestamp
+        backups[$i]=${originals[$i]}.before-favorite-description-v2.10-$timestamp
         [[ ! -e ${backups[$i]} ]] || { rm -rf -- "$work_dir"; echo "ERROR: Description backup path already exists; no files changed." >&2; return 1; }
     done
     for i in "${!originals[@]}"; do

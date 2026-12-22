@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.09
+# TouchGUI activity colors mod version: v2.10
+# v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
+# Match the shared 50-character Description limit on legacy installs.
 # v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # Use the v1.16 timestamp renderer while retaining earlier layouts.
 # v2.08 | 2026-12-20T14:56:00-05:00 | Created by KE2HNI
@@ -753,8 +755,8 @@ edit_case = r'''	case "Edit Favorite":
 			break;
 		}
 		// AllScan Mods: Validate optional per-favorite Description override text.
-		if(!$useDbDescription && (strlen($newDescription) > 20 || !checkAscii($newDescription) || strpos($newDescription, '"') !== false || strpos($newDescription, "\r") !== false || strpos($newDescription, "\n") !== false)) {
-			$msg[] = error("Description must be 20 plain-text characters or fewer and cannot contain quotes or line breaks.");
+		if(!$useDbDescription && (strlen($newDescription) > 50 || !checkAscii($newDescription) || strpos($newDescription, '"') !== false || strpos($newDescription, "\r") !== false || strpos($newDescription, "\n") !== false)) {
+			$msg[] = error("Description must be 50 plain-text characters or fewer and cannot contain quotes or line breaks.");
 			break;
 		}
 		if(!preg_match('/^[1-9][0-9]*$/', $newOrder)) {
@@ -874,8 +876,8 @@ if final_view_marker not in view:
 <label for="favoriteEditLabel">Friendly Name/Label</label>
 <input type="text" id="favoriteEditLabel" maxlength="50">
 <label for="favoriteEditDescription">Description</label>
-<input type="text" id="favoriteEditDescription" maxlength="20">
-<div class="favoriteEditDescriptionHint">20 characters max.</div>
+<input type="text" id="favoriteEditDescription" maxlength="50">
+<div class="favoriteEditDescriptionHint">50 characters max.</div>
 <div class="favEditDescriptionSource"><label><input type="checkbox" id="favoriteEditUseDatabase" checked onchange="toggleFavoriteDescriptionSource();"> Use AllStarLink database Description</label></div>
 <div class="favEditActions">
 <button type="submit" name="Submit" value="Edit Favorite" class="small"
@@ -889,8 +891,9 @@ if final_view_marker not in view:
 # Upgrade an already-installed editor dialog that predates the Order field.
 if 'id="editorder"' not in view:
     view = replace_once(view, '<input type=hidden id="editlabel" name="editlabel" value="">', '<input type=hidden id="editlabel" name="editlabel" value="">\n<input type=hidden id="editorder" name="editorder" value="">', "the existing edit hidden fields")
+# Use the same hidden Description values for both legacy install paths.
 if 'id="editdesc"' not in view:
-    view = replace_once(view, '<input type=hidden id="editlabel" name="editlabel" value=">', '<input type=hidden id="editlabel" name="editlabel" value=">\n<input type=hidden id="editdesc" name="editdesc" value=">\n<input type=hidden id="editdescdb" name="editdescdb" value="1">', "Description request hidden fields")
+    view = replace_once(view, '<input type=hidden id="editlabel" name="editlabel" value="">', '<input type=hidden id="editlabel" name="editlabel" value="">\n<input type=hidden id="editdesc" name="editdesc" value="">\n<input type=hidden id="editdescdb" name="editdescdb" value="1">', "Description request hidden fields")
 if 'id="favoriteEditOrder"' not in view:
     view = replace_once(view, '<label for="favoriteEditLabel">Friendly Name/Label</label>', '<label for="favoriteEditOrder">Order</label>\n<input type="number" min="1" step="1" id="favoriteEditOrder">\n<label for="favoriteEditLabel">Friendly Name/Label</label>', "the existing Favorites editor fields")
 
@@ -1006,6 +1009,9 @@ function selectFavorite(cell) {
 	setNodeBox(node);
 	rnode.dataset.favoriteNode = node;
 	rnode.dataset.favoriteLabel = cell.getAttribute('data-fav-label') || '';
+	rnode.dataset.favoriteDescription = cell.getAttribute('data-fav-description') || '';
+	rnode.dataset.favoriteDatabaseDescription = cell.getAttribute('data-fav-database-description') || '';
+	rnode.dataset.favoriteDescriptionCustom = cell.getAttribute('data-fav-description-custom') || '0';
 }
 function findSelectedFavorite() {
 	var currentNode = rnode.value.trim();
@@ -1031,11 +1037,24 @@ function openFavoriteEditor() {
 	var orderInput = document.getElementById('favoriteEditOrder');
 	nodeInput.value = rnode.dataset.favoriteNode || '';
 	labelInput.value = rnode.dataset.favoriteLabel || '';
+	var descriptionInput = document.getElementById('favoriteEditDescription');
+	var useDatabaseDescription = document.getElementById('favoriteEditUseDatabase');
+	descriptionInput.dataset.databaseValue = rnode.dataset.favoriteDatabaseDescription || '';
+	descriptionInput.dataset.customValue = rnode.dataset.favoriteDescription || '';
+	useDatabaseDescription.checked = rnode.dataset.favoriteDescriptionCustom !== '1';
+	descriptionInput.value = useDatabaseDescription.checked ? descriptionInput.dataset.databaseValue : descriptionInput.dataset.customValue;
+	descriptionInput.disabled = useDatabaseDescription.checked;
 	var favCells = document.querySelectorAll('#favs td.nodeNum');
 	for(var oi = 0; oi < favCells.length; oi++) if(favCells[oi].textContent.trim() === (rnode.dataset.favoriteNode || '')) { orderInput.value = oi + 1; break; }
 	modal.hidden = false;
 	nodeInput.focus();
 	nodeInput.select();
+}
+function toggleFavoriteDescriptionSource() {
+	var field = document.getElementById('favoriteEditDescription');
+	var checkbox = document.getElementById('favoriteEditUseDatabase');
+	field.disabled = checkbox.checked;
+	field.value = checkbox.checked ? (field.dataset.databaseValue || '') : (field.dataset.customValue || '');
 }
 function closeFavoriteEditor() {
 	var modal = document.getElementById('favoriteEditModal');
@@ -1049,6 +1068,8 @@ function submitFavoriteEdit() {
 	var newNode = document.getElementById('favoriteEditNode').value.trim();
 	var newLabel = document.getElementById('favoriteEditLabel').value.trim();
 	var newOrder = document.getElementById('favoriteEditOrder').value.trim();
+	var newDescription = document.getElementById('favoriteEditDescription').value.trim();
+	var useDatabaseDescription = document.getElementById('favoriteEditUseDatabase').checked;
 	if(!/^[0-9]{4,8}$/.test(newNode)) {
 		alert('Node number must contain 4 to 8 digits.');
 		return false;
@@ -1057,9 +1078,12 @@ function submitFavoriteEdit() {
 		alert('Friendly label must be no more than 50 characters and cannot contain double quotes or line breaks.');
 		return false;
 	}
+	if(!useDatabaseDescription && (newDescription.length > 50 || /[\"\r\n]/.test(newDescription) || /[^\x20-\x7e]/.test(newDescription))) { alert('Description must be 50 plain-text characters or fewer.'); return false; }
 	if(!/^[1-9][0-9]*$/.test(newOrder)) { alert('Order must be a positive number.'); return false; }
 	document.getElementById('originalnode').value = originalNode;
 	document.getElementById('editlabel').value = newLabel;
+	document.getElementById('editdesc').value = newDescription;
+	document.getElementById('editdescdb').value = useDatabaseDescription ? '1' : '0';
 	document.getElementById('editorder').value = newOrder;
 	rnode.value = newNode;
 	return true;
@@ -1078,6 +1102,15 @@ if editor_marker not in js:
     if old_positions:
         js = js[:min(old_positions)].rstrip()
     js = js.rstrip() + editor_js + '\n'
+
+# v1.01 has no favsUtils.php, so the shared Description patch cannot run there.
+if not has_favs_utils:
+    view = view.replace('id="favoriteEditDescription" maxlength="20"', 'id="favoriteEditDescription" maxlength="50"')
+    view = view.replace('favoriteEditDescriptionHint">20 characters', 'favoriteEditDescriptionHint">50 characters')
+    index = index.replace('strlen($newDescription) > 20 ', 'strlen($newDescription) > 50 ')
+    js = js.replace('newDescription.length > 20 ', 'newDescription.length > 50 ')
+    index = index.replace('Description must be 20 plain-text', 'Description must be 50 plain-text')
+    js = js.replace('Description must be 20 plain-text', 'Description must be 50 plain-text')
 
 css_marker = '/* Local modification: AllScan Favorites editor dialog. */'
 css_addition = r'''

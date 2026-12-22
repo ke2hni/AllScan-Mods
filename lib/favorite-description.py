@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
 # AllScan Mods v2.02 compatibility update, 2026-12-17T10:51:00-05:00 by KE2HNI.
 """Add v1.93 editable per-favorite Description support without changing TouchGUI controls."""
@@ -77,6 +78,14 @@ def patch_favs(source: str) -> str:
     return source
 
 
+def migrate_limit(source: str, expression: str) -> str:
+    """Update only Description validators, including previously installed JS."""
+    for old in (20, 120):
+        source = source.replace(f"{expression} > {old} ", f"{expression} > 50 ")
+        source = source.replace(f"Description must be {old} plain-text", "Description must be 50 plain-text")
+    return source
+
+
 def patch_index(source: str) -> str:
     if "$newDescription = isset($parms['editdesc'])" not in source:
         source = replace_once(
@@ -92,10 +101,10 @@ def patch_index(source: str) -> str:
             source,
             validation,
             "\t\t// AllScan Mods: Validate optional Description overrides as single-line plain text.\n"
-            "\t\tif(!$useDbDescription && (strlen($newDescription) > 20 || !checkAscii($newDescription) ||\n"
+            "\t\tif(!$useDbDescription && (strlen($newDescription) > 50 || !checkAscii($newDescription) ||\n"
             "\t\t\tstrpos($newDescription, '\"') !== false || strpos($newDescription, \"\\r\") !== false ||\n"
             "\t\t\tstrpos($newDescription, \"\\n\") !== false)) {\n"
-            "\t\t\t$msg[] = error(\"Description must be 20 plain-text characters or fewer and cannot contain quotes or line breaks.\");\n"
+            "\t\t\t$msg[] = error(\"Description must be 50 plain-text characters or fewer and cannot contain quotes or line breaks.\");\n"
             "\t\t\tbreak;\n\t\t}\n" + validation,
             "Favorites Description validation point",
         )
@@ -139,9 +148,8 @@ def patch_index(source: str) -> str:
         if "return $match[1] !== $originalNode && $match[1] !== $node;" not in source:
             raise SystemExit("ERROR: Unrecognized Description override filter.")
         source = replace_once(source, duplicate, "", "duplicate override filter")
-    # Upgrade the previously shipped 120-character validator without changing its save flow.
-    source = source.replace("strlen($newDescription) > 120", "strlen($newDescription) > 20")
-    source = source.replace("Description must be 120 plain-text characters", "Description must be 20 plain-text characters")
+    # Keep the original INI metadata and migrate both shipped server limits.
+    source = migrate_limit(source, "strlen($newDescription)")
 
     if "Favorite Description override cleanup v1.93." not in source:
         delete_case = '\t\tcase "Delete Favorite":'
@@ -182,10 +190,10 @@ def patch_index(source: str) -> str:
 
 def patch_view(source: str) -> str:
     description_field = (
-        '<!-- AllScan Mods: Single-line 20-character favorite Description editor v1.94. -->\n'
+        '<!-- AllScan Mods: Single-line 50-character favorite Description editor v2.10. -->\n'
         '<label for="favoriteEditDescription">Description</label>\n'
-        '<input type="text" id="favoriteEditDescription" maxlength="20">\n'
-        '<div class="favoriteEditDescriptionHint">20 characters max.</div>\n'
+        '<input type="text" id="favoriteEditDescription" maxlength="50">\n'
+        '<div class="favoriteEditDescriptionHint">50 characters max.</div>\n'
         '<div class="favEditDescriptionSource"><label><input type="checkbox" id="favoriteEditUseDatabase" checked onchange="toggleFavoriteDescriptionSource();"> Use AllStarLink database Description</label></div>'
     )
     if 'id="favoriteEditDescription"' not in source:
@@ -204,32 +212,35 @@ def patch_view(source: str) -> str:
         else:
             source = replace_once(source, old_field, old_field + '\n' + description_field, "Favorites editor Description field")
     else:
+        # Replace the old marker in place rather than adding another on upgrade.
+        source = source.replace("Single-line 20-character favorite Description editor v1.94.",
+                                "Single-line 50-character favorite Description editor v2.10.")
         textarea = re.search(r'<textarea id="favoriteEditDescription"[^>]*></textarea>', source)
         if textarea:
-            input_field = '<input type="text" id="favoriteEditDescription" maxlength="20">'
-            marker = '<!-- AllScan Mods: Single-line 20-character favorite Description editor v1.94. -->\n'
+            input_field = '<input type="text" id="favoriteEditDescription" maxlength="50">'
+            marker = '<!-- AllScan Mods: Single-line 50-character favorite Description editor v2.10. -->\n'
             prefix = '' if marker.strip() in source else marker
             source = source[:textarea.start()] + prefix + input_field + source[textarea.end():]
         else:
             description_input = re.search(r'<input type="text" id="favoriteEditDescription"[^>]*>', source)
             if description_input is None:
                 raise SystemExit("ERROR: Existing Description field markup is unexpected.")
-            updated_input = re.sub(r'maxlength="\d+"', 'maxlength="20"', description_input.group(0))
+            updated_input = re.sub(r'maxlength="\d+"', 'maxlength="50"', description_input.group(0))
             if updated_input != description_input.group(0):
                 source = source[:description_input.start()] + updated_input + source[description_input.end():]
-            if "Single-line 20-character favorite Description editor v1.94." not in source:
-                source = source[:description_input.start()] + '<!-- AllScan Mods: Single-line 20-character favorite Description editor v1.94. -->\n' + source[description_input.start():]
+            if "Single-line 50-character favorite Description editor v2.10." not in source:
+                source = source[:description_input.start()] + '<!-- AllScan Mods: Single-line 50-character favorite Description editor v2.10. -->\n' + source[description_input.start():]
         if 'class="favoriteEditDescriptionHint"' not in source:
             source = replace_once(source, input_field if textarea else updated_input,
-                (input_field if textarea else updated_input) + '\n<div class="favoriteEditDescriptionHint">20 characters max.</div>',
+                (input_field if textarea else updated_input) + '\n<div class="favoriteEditDescriptionHint">50 characters max.</div>',
                 "Description character-limit guidance")
         else:
-            source = source.replace('class="favoriteEditDescriptionHint">120 characters max.', 'class="favoriteEditDescriptionHint">20 characters max.')
+            source = re.sub(r'class="favoriteEditDescriptionHint">(?:20|120) characters max\.', 'class="favoriteEditDescriptionHint">50 characters max.', source)
     if 'id="favoriteEditUseDatabase"' not in source:
         source = replace_once(
             source,
-            '<div class="favoriteEditDescriptionHint">20 characters max.</div>',
-            '<div class="favoriteEditDescriptionHint">20 characters max.</div>\n'
+            '<div class="favoriteEditDescriptionHint">50 characters max.</div>',
+            '<div class="favoriteEditDescriptionHint">50 characters max.</div>\n'
             '<div class="favEditDescriptionSource"><label><input type="checkbox" id="favoriteEditUseDatabase" checked onchange="toggleFavoriteDescriptionSource();"> Use AllStarLink database Description</label></div>',
             "database Description preference checkbox",
         )
@@ -244,7 +255,7 @@ def patch_view(source: str) -> str:
             raise SystemExit("ERROR: Favorites Name input disappeared while placing its guidance.")
         label_end = label_match.end()
         source = source[:label_end] + "\n" + hint_markup + source[label_end:]
-        source = re.sub(r'(</div>)\n{2,}(?=<!-- AllScan Mods: Single-line 20-character favorite Description editor v1\.94\. -->)', r'\1\n', source, count=1)
+        source = re.sub(r'(</div>)\n{2,}(?=<!-- AllScan Mods: Single-line 50-character favorite Description editor v2\.10\. -->)', r'\1\n', source, count=1)
     if 'id="editdesc"' not in source:
         source = replace_once(
             source,
@@ -258,6 +269,8 @@ def patch_view(source: str) -> str:
 
 
 def patch_js(source: str) -> str:
+    # Existing editors skip the fresh-install block below.
+    source = migrate_limit(source, "newDescription.length")
     if "favoriteDescriptionOverride v1.93" not in source:
         # Legacy-generated editor already contains the same behavior inline.
         legacy_requirements = (
@@ -267,6 +280,9 @@ def patch_js(source: str) -> str:
             "toggleFavoriteDescriptionSource",
         )
         if all(token in source for token in legacy_requirements):
+            # Keep the inline legacy marker unique across migrations.
+            if "Shared Favorites Description editor v1.93." in source:
+                return source
             source = replace_once(
                 source,
                 "function selectFavorite(cell) {",
@@ -314,7 +330,7 @@ def patch_js(source: str) -> str:
         order = "\tconst newOrder = $('favoriteEditOrder').value.trim();" if modern else "\tvar newOrder = document.getElementById('favoriteEditOrder').value.trim();"
         source = replace_once(source, order, order + "\n\tvar newDescription = document.getElementById('favoriteEditDescription').value.trim();\n\tvar useDatabaseDescription = document.getElementById('favoriteEditUseDatabase').checked;", "submitted Description values")
         validation = "\tif(!/^[1-9][0-9]*$/.test(newOrder)) {"
-        source = replace_once(source, validation, "\tif(!useDatabaseDescription && (newDescription.length > 20 || /[\\\"\\r\\n]/.test(newDescription) || /[^\\x20-\\x7e]/.test(newDescription))) { alert('Description must be 20 plain-text characters or fewer.'); return false; }\n" + validation, "Description browser validation")
+        source = replace_once(source, validation, "\tif(!useDatabaseDescription && (newDescription.length > 50 || /[\\\"\\r\\n]/.test(newDescription) || /[^\\x20-\\x7e]/.test(newDescription))) { alert('Description must be 50 plain-text characters or fewer.'); return false; }\n" + validation, "Description browser validation")
         submit = "\t$('editlabel').value = newLabel;" if modern else "\tdocument.getElementById('editlabel').value = newLabel;"
         source = replace_once(source, submit, submit + "\n\tdocument.getElementById('editdesc').value = newDescription;\n\tdocument.getElementById('editdescdb').value = useDatabaseDescription ? '1' : '0';", "Description request values")
     return source
@@ -346,6 +362,12 @@ def main() -> None:
         favs_path: patch_favs(favs_path.read_text(encoding="utf-8")),
         css_path: patch_css(css_path.read_text(encoding="utf-8")),
     }
+    # Do not publish a mix of old and new limits after a partial restore.
+    for path, token in ((index_path, 'strlen($newDescription) > 50 '),
+                        (js_path, 'newDescription.length > 50 '),
+                        (view_path, 'id="favoriteEditDescription" maxlength="50"')):
+        if token not in changed[path]:
+            raise SystemExit(f"ERROR: Unrecognized Description limit in {path.name}.")
     # Reject fragmentary JavaScript before publishing any staged files.
     if not all(token in changed[js_path] for token in ("function toggleFavoriteDescriptionSource()", "getElementById('editdescdb').value = useDatabaseDescription")):
         raise SystemExit("ERROR: Incomplete Description JavaScript. Restore the matching main.js backup.")
