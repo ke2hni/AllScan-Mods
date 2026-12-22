@@ -1,3 +1,7 @@
+# v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
+# These releases share live sorting and the hybrid renderer installer.
+live_sort=false
+case "$allscan_version" in v1.15|v1.16) live_sort=true ;; esac
 # v2.08 | 2026-12-20T14:56:00-05:00 | Created by KE2HNI
 # Move only the existing control. Keep the optional Schedule expression with DTMF.
 stage_local_mon() {
@@ -388,7 +392,7 @@ schedule_actions_legacy_present() {
 
 apply_scheduled_actions_live() {
     # The reviewed schedule releases use the same API.
-    [[ $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $allscan_version == v1.15 ]] || return 0
+    [[ $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $live_sort == true ]] || return 0
     [[ -f $SCHEDULE_API_FILE ]] || { echo "ERROR: Required AllScan schedule API not found: $SCHEDULE_API_FILE" >&2; return 1; }
     [[ -f $SCHEDULE_ACTIONS_PATCH ]] || { echo "ERROR: Schedule-actions mod helper is missing: $SCHEDULE_ACTIONS_PATCH" >&2; return 1; }
     if schedule_actions_present; then
@@ -573,7 +577,7 @@ apply_touchgui_activity_live() {
 upstream_v108_features_present() {
     # The v1.09 closure exports inline handlers and fits each TouchGUI card separately.
     # v1.14 shares the stats poller and colors between the dashboard and TouchGUI.
-    if [[ $allscan_version == v1.14 || $allscan_version == v1.15 ]]; then
+    if [[ $allscan_version == v1.14 || $live_sort == true ]]; then
         local shared=$ALLSCAN_DIR/js/common.js
         grep -Fq 'class StatsPoller' "$shared" &&
         grep -Fq 'class TxTracker' "$shared" &&
@@ -592,14 +596,14 @@ upstream_v108_features_present() {
         grep -Fq 'function fitTouchguiCardText()' "$SIMPLE_JS_FILE" || return 1
     fi
     # Retain the original cell and layout checks for v1.08 and v1.09.
-    if [[ $allscan_version != v1.14 && $allscan_version != v1.15 ]]; then
+    if [[ $allscan_version != v1.14 && $live_sort != true ]]; then
         grep -Fq 'var rxkeyed = cells[5];' "$JS_FILE" &&
         grep -Fq 'var busy = cells[6];' "$JS_FILE" &&
         grep -Fq 'var lcnt = cells[7];' "$JS_FILE" &&
         grep -Fq '.channel-stats {' "$SIMPLE_CSS_FILE" || return 1
     fi
     # v1.15 generates all headers in a loop and re-sorts live stats in JavaScript.
-    if [[ $allscan_version == v1.15 ]]; then
+    if [[ $live_sort == true ]]; then
         grep -Fq 'sortFavStats($key)' "$INDEX_FILE" &&
         grep -Fq "'<small>Keyed</small>', '<small>Rx%</small>', '<small>LCnt</small>'" "$INDEX_FILE" &&
         grep -Fq "const FAV_SORT_KEYS = ['num', 'node', 'name', 'desc', 'loc', 'keyed', 'rx', 'lcnt'];" "$JS_FILE" &&
@@ -674,14 +678,14 @@ if [[ $allscan_version == v1.06 ]] && ! upstream_v106_features_present; then
     exit 1
 fi
 # Stop unrecognized Keyed layouts before the legacy patch path.
-if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $allscan_version == v1.15 ]] && ! upstream_v108_features_present; then
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $live_sort == true ]] && ! upstream_v108_features_present; then
     echo "ERROR: Unexpected AllScan $allscan_version Favorites or TouchGUI layout. No Mods applied." >&2
     exit 1
 fi
-if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $allscan_version == v1.15 ]] || upstream_features_present; then
+if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 || $live_sort == true ]] || upstream_features_present; then
     echo "AllScan already includes the integrated enhancements (PR #37). Applying/checking the shared Favorites editor label."
     # Check all three files before any feature writes. The helper tolerates partial restores.
-    if [[ $allscan_version == v1.15 ]]; then
+    if [[ $live_sort == true ]]; then
         python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" --check
     fi
     apply_scheduled_actions_live
@@ -694,10 +698,10 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
     # Earlier releases have no Keyed column.
     case "$allscan_version" in
         v1.08|v1.09|v1.14) apply_keyed_activity_live ;;
-        v1.15) python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" ;;
+        v1.15|v1.16) python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" ;;
 
     esac
-    if [[ $allscan_version == v1.15 ]]; then
+    if [[ $live_sort == true ]]; then
         echo "Upstream TouchGUI layout and polling retained with shared hybrid Keyed activity."
     elif [[ $allscan_version == v1.05 || $allscan_version == v1.06 || $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version == v1.14 ]]; then
         echo "TouchGUI activity, statistics, and card layout are already integrated upstream (PR #38). No TouchGUI changes made."

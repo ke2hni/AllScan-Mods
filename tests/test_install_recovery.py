@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
+# v7 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v6 | 2026-12-20T14:57:00-05:00 | Created by KE2HNI
 # v5 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 # v4 | 2026-12-17T22:22:00-05:00 | Created by KE2HNI
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.07 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.08 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -61,7 +62,9 @@ def check(base, source, previous, name):
     controls = content.split('value="Monitor"', 1)[1].split('<br>', 1)[0]
     assert 'value="Local Mon"' in controls and 'localmonitor' in controls
     assert 'value="DTMF"' not in controls and 'value="Add Favorite"' not in controls
-    if previous and before_layout is not None:
+    if previous and before_layout is not None and any('before-local-mon-' in str(k) for k in before_layout):
+        assert snapshot(target) == before_layout
+    elif previous and before_layout is not None:
         after = snapshot(target)
         backup, = after.keys() - before_layout.keys()
         assert backup.name.startswith('viewUtils.php.before-local-mon-v2.08-')
@@ -70,11 +73,14 @@ def check(base, source, previous, name):
     js = target / 'js/main.js'
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
+    timestamps = '$AllScanVersion = "v1.16";' in (source / 'include/common.php').read_text()
+    version = 'v2.09' if timestamps else 'v2.07'
+    hybrid = hybrid or timestamps
     if hybrid:
         for filename in ('common.js', 'main.js', 'simple.js'):
             script = target / 'js' / filename
-            assert script.read_text().count('// AllScan Mods hybrid Keyed v2.07') == 1
-            assert len(list(script.parent.glob(filename + '.before-hybrid-keyed-v2.07-*'))) == 1
+            assert script.read_text().count('// AllScan Mods hybrid Keyed ' + version) == 1
+            assert len(list(script.parent.glob(filename + '.before-hybrid-keyed-' + version + '-*'))) == 1
         assert 'amKeyedActivity(' not in js.read_text()
         assert 'applyFavSort();' in js.read_text()
     else:
@@ -120,7 +126,7 @@ def check(base, source, previous, name):
             shutil.copyfile(source / 'js' / filename, part)
             install(repo, name, target)
             assert part.read_bytes() == saved and js.read_bytes() == expected
-    hook = b'amHybridActivity(s, tx)' if hybrid else b'amKeyedActivity(cells[5], s,'
+    hook = b'amHybridActivity(s, tx' if hybrid else b'amKeyedActivity(cells[5], s,'
     assert hook in expected
     js.write_bytes(expected.replace(hook, b''))
     before = snapshot(target)
