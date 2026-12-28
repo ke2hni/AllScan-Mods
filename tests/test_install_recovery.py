@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v10 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v9 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v8 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v7 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
@@ -8,7 +9,7 @@
 # v3 | 2026-12-17T19:17:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-17T18:53:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-17T11:29:00-05:00 | Created by KE2HNI
-"""Run with a clean AllScan tree and optionally the v2.02 through v2.10 Mods repository."""
+"""Run with a clean AllScan tree and optionally the v2.02 through v2.11 Mods repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,6 +17,35 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def verify_stats(target):
+    """Exercise the installed parser without contacting AllStarLink."""
+    path = target / 'stats/stats.php'
+    code = path.read_text()
+    parser = code[code.index('function parseStats('):code.index('function doWebRequest(')]
+    fixture = """<?php
+set_error_handler(function($level, $message) { throw new Exception($message); });
+function _count($a) { return count($a); }
+""" + parser + """
+$data = (object)['time'=>9995, 'totalkeyups'=>4, 'totaltxtime'=>30, 'links'=>[],
+                 'apprptuptime'=>100, 'totalkerchunks'=>0];
+$stats = (object)['node'=>12345, 'data'=>$data, 'updated_at'=>'2026-12-27'];
+$node = (object)['reg6seconds'=>9400];
+$reply = (object)['node'=>$node, 'stats'=>$stats];
+$a = parseStats($reply, 10000);
+if (!$a->active || $a->keyed || $a->lastkeyup || $a->keytime !== null) exit(1);
+$node->reg6seconds = 9399;
+if (parseStats($reply, 10000)->active) exit(2);
+$node->regseconds = 9999;
+$stats->lastkeyup = 9980;
+$data->keytime = 300;
+$b = parseStats($reply, 10000);
+if (!$b->active || $b->lastkeyup !== 9980 || $b->keytime !== 300 || $b->timeAgo !== 5) exit(3);
+$node->Status = 'Inactive';
+if (parseStats($reply, 10000)->active) exit(4);
+"""
+    subprocess.run(['php'], input=fixture, text=True, check=True)
 
 
 def snapshot(tree):
@@ -54,7 +84,10 @@ def check(base, source, previous, name):
         prior = (target / 'index.php').read_text()
         assert any('Manage Favorites ' + version in prior for version in ('v2.01', 'v2.03'))
         previous_js = (target / 'js/main.js').read_bytes()
-        # A v2.07 upgrade should change only the PHP view plus its new backup.
+        # v2.11 already has compact cards. A v2.12 rerun on older AllScan must be a no-op.
+        current_cards = 'data-fav-card=' in prior
+        if current_cards:
+            prior_tree = snapshot(target)
         before_layout = snapshot(target) if b'amHybridActivity' in previous_js else None
     install(repo, name, target)
     # Monitor and Local Mon must share the first row with distinct connection modes.
@@ -66,7 +99,9 @@ def check(base, source, previous, name):
     assert 'value="DTMF"' not in controls and 'value="Add Favorite"' not in controls
     # A v2.10 upgrade changes the editor and card files, with recoverable originals.
     assert 'id="favoriteEditDescription" maxlength="50"' in content
-    if previous and before_layout is not None:
+    if previous and current_cards:
+        assert snapshot(target) == prior_tree
+    elif previous and before_layout is not None:
         after = snapshot(target)
         changed = {k for k in before_layout if after[k] != before_layout[k]}
         expected_files = {Path(f) for f in ('index.php', 'include/viewUtils.php', 'js/main.js', 'include/favsUtils.php', 'css/main.css', 'simple/index.php', 'js/simple.js', 'css/simple.css')}
@@ -78,9 +113,28 @@ def check(base, source, previous, name):
     js = target / 'js/main.js'
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
+    # v1.18 stages the API parser in the same transaction as the three views.
+    api18 = '$AllScanVersion = "v1.18";' in (source / 'include/common.php').read_text()
     timestamps = '$AllScanVersion = "v1.16";' in (source / 'include/common.php').read_text()
-    version = 'v2.09' if timestamps else 'v2.07'
-    hybrid = hybrid or timestamps
+    version = 'v2.12' if api18 else 'v2.09' if timestamps else 'v2.07'
+    hybrid = hybrid or timestamps or api18
+    if api18:
+        backup, = (target / 'stats').glob('stats.php.before-hybrid-keyed-v2.12-*')
+        assert backup.read_bytes() == (source / 'stats/stats.php').read_bytes()
+        assert 's.lastkeyup' in (target / 'js/common.js').read_text()
+        if shutil.which('php'):
+            verify_stats(target)
+        # A restored parser alone should be repaired without rewriting the three scripts.
+        parser = target / 'stats/stats.php'
+        saved = parser.read_bytes()
+        shutil.copyfile(backup, parser)
+        install(repo, name, target)
+        assert parser.read_bytes() == saved
+        parser.write_bytes(saved.replace(b'$stats->lastkeyup ?? 0', b'$stats->lastkeyup ?? 1'))
+        before = snapshot(target)
+        assert 'modified hybrid Keyed patch' in install(repo, name, target, False)
+        assert snapshot(target) == before
+        parser.write_bytes(saved)
     if hybrid:
         for filename in ('common.js', 'main.js', 'simple.js'):
             script = target / 'js' / filename
@@ -99,7 +153,7 @@ def check(base, source, previous, name):
         backups = list(js.parent.glob('main.js.before-keyed-v2.06-*'))
         assert len(backups) == 1
         # Preserve the existing activity calculation when extending the editor.
-        if previous and b'AllScan Mods Keyed v2.06' in previous_js:
+        if previous and not current_cards and b'AllScan Mods Keyed v2.06' in previous_js:
             assert any(p.read_bytes() == previous_js for p in js.parent.glob('main.js.before-favorite-description-v2.11-*'))
     index = target / 'index.php'
     assert index.read_text().count('// AllScan Mods: Manage Favorites v2.03') == 1

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
+# v3 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
-"""Validate and stage the shared v1.15 and v1.16 renderers without disturbing polling or sorting."""
+"""Validate and stage the shared v1.15, v1.16 and v1.18 renderers without disturbing polling or sorting."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,7 +11,9 @@ import tempfile
 import time
 
 root = Path(sys.argv[1]) / 'js'
-timestamps = '$AllScanVersion = "v1.16";' in (root.parent / 'include/common.php').read_text()
+config = (root.parent / 'include/common.php').read_text()
+api18 = '$AllScanVersion = "v1.18";' in config
+timestamps = api18 or '$AllScanVersion = "v1.16";' in config
 helper = Path(__file__).with_name('timestamp-keyed.js' if timestamps else 'hybrid-keyed.js').read_text()
 marker = '// AllScan Mods hybrid Keyed v2.07'
 if helper.count('const amHybridActivity =') != 1:
@@ -116,16 +119,47 @@ class TxTracker {
 		rxPct: stats.busyPct, linkCnt: stats.linkCnt, ktf: kt.ktf, keytime: kt.keytime};""", """	const keyed = isNum(activity.keytime) && activity.keytime < KEYED_RECENT;
 	const hasKeytime = activity.ktf !== undefined && activity.ktf !== null && activity.ktf !== '-';""", "index.style.backgroundColor = indexColor(activity.ktf, activity.keytime, activity.active, activity.wt);", """	setBadge(button.querySelector('.channel-keyed'), hasKeytime ? String(activity.ktf) : '-',
 		keyedColor(activity.ktf, activity.keytime));"""]
+    if api18:
+        # Require David's complete v1.18 tracker. Leave the v1.16 helper byte-identical.
+        marker = '// AllScan Mods hybrid Keyed v2.12'
+        tracker = tracker.replace('if(Number(s.keytime) > 0)',
+            'if(Number(s.lastkeyup) > 0)\n\t\t\tt = Number(s.lastkeyup);\n\t\telse if(Number(s.keytime) > 0)')
+        # Absolute event times stay fixed across cached reports. A newer observed
+        # transmission can supersede an older server timestamp.
+        fallback = 'if (stamp !== previous && raw > 0 && raw < stamp && s.keyed != 1)'
+        if helper.count(fallback) != 1:
+            sys.exit('ERROR: Incompatible timestamp helper.')
+        helper = helper.replace(fallback, r"""const last = Number(s.lastkeyup);
+    if (/^\d+$/.test(String(s.lastkeyup)) && Number.isSafeInteger(last) && last > 0 && last <= stamp + lag)
+        observe(last, 'AllStarLink lastkeyup', false);
+    else if (stamp !== previous && Number.isFinite(raw) && raw > 0 && raw < stamp && s.keyed != 1)""")
+        helper = helper.replace("if (s.keyed == 1) event = {at:stamp, source:'Keyed at report', bound:true, up};",
+                                "if (s.keyed == 1) observe(stamp, 'Keyed at report', true);")
     def adapt(view):
-        return view.replace('v2.07', 'v2.09').replace(', tx)', ', tx, parrot)')
+        return view.replace('v2.07', marker.split()[-1]).replace(', tx)', ', tx, parrot)')
     changes = {
         'common.js': [(tracker, marker + '\n' + replacement + '\n' + helper.rstrip())],
         'main.js': [(main16, adapt(dashboard))],
         'simple.js': [(before, adapt(pair[1])) for before, pair in zip(touch16, simple)]
     }
+if api18:
+    # Missing API properties otherwise emit PHP warnings before the JSON payload.
+    # Retain upstream registration fallback, HTTPS endpoint and retry timing.
+    stats = root.parent / 'stats/stats.php'
+    if not stats.is_file() or 'https://api.allstarlink.org/v1/stats/$n' not in stats.read_text():
+        sys.exit('ERROR: Unrecognized v1.18 stats endpoint.')
+    changes['../stats/stats.php'] = [
+        ('$s->lastkeyup = $stats->lastkeyup;', marker + '\n\t\t$s->lastkeyup = $stats->lastkeyup ?? 0;'),
+        ('$s->keyed = $data->keyed ?', '$s->keyed = !empty($data->keyed) ?'),
+        ('max($node->regseconds, $node->reg6seconds)', 'max($node->regseconds ?? 0, $node->reg6seconds ?? 0)'),
+        ('$s->status = $node->Status;', '$s->status = $node->Status ?? null;'),
+        ('$s->wt = $node->access_webtransceiver;', '$s->wt = $node->access_webtransceiver ?? 0;'),
+        ('$kt = $s->lastkeyup ? max($time - $s->lastkeyup, 0) : $s->keytime;',
+         '$last = $s->lastkeyup ?? 0;\n\t$kt = ctype_digit((string)$last) && $last > 0 && $last <= $time ? $time - $last : ($s->keytime ?? null);')
+    ]
 pending = {}
 for name, pairs in changes.items():
-    path = root / name
+    path = stats if name == '../stats/stats.php' else root / name
     original = path.read_bytes()
     text = original.decode().replace('\r\n', '\n')
     installed = marker in text
@@ -151,7 +185,9 @@ with tempfile.TemporaryDirectory() as work:
     for path, data in pending.items():
         stage = Path(work) / path.name
         stage.write_bytes(data)
-        if shutil.which('node'):
+        if path.suffix == '.php' and shutil.which('php'):
+            subprocess.run(['php', '-l', stage], check=True, stdout=subprocess.DEVNULL)
+        elif path.suffix == '.js' and shutil.which('node'):
             subprocess.run(['node', '--check', stage], check=True)
         backup = path.with_name(path.name + '.before-hybrid-keyed-' + marker.split()[-1] + '-' + stamp)
         if backup.exists():
