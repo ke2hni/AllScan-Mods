@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.12
+# TouchGUI activity colors mod version: v2.13
+# v2.13 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
+# Support AllScan v1.19 and retain its network recovery behavior.
 # v2.12 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # Support the reviewed v1.18 stats API while retaining older release paths.
 # v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
@@ -113,14 +115,14 @@ with zipfile.ZipFile(target.with_name("main.zip")) as archive:
     common = archive.read("AllScan-main/include/common.php")
     versions = re.findall(rb'^\$AllScanVersion = "v([0-9.]+)";', common, re.M)
     # Accept only reviewed snapshots. All reviewed v1.14 and later views depend on common.js.
-    if len(versions) != 1 or versions[0] not in (b"1.08", b"1.09", b"1.14", b"1.15", b"1.16", b"1.18"):
+    if len(versions) != 1 or versions[0] not in (b"1.08", b"1.09", b"1.14", b"1.15", b"1.16", b"1.18", b"1.19"):
         found = "v" + versions[0].decode() if len(versions) == 1 else "unknown"
         sys.exit(f"ERROR: Unreviewed upstream AllScan {found}. Stopped before replacing AllScan.")
-    if versions[0] in (b"1.14", b"1.15", b"1.16", b"1.18") and ("AllScan-main/js/common.js" not in archive.namelist()
+    if versions[0] in (b"1.14", b"1.15", b"1.16", b"1.18", b"1.19") and ("AllScan-main/js/common.js" not in archive.namelist()
             or b"class StatsPoller" not in archive.read("AllScan-main/js/common.js")):
         sys.exit("ERROR: Incomplete shared JavaScript. AllScan left in place.")
     # Check the live-sort and activity entry points before replacing an older site.
-    if versions[0] in (b"1.15", b"1.16", b"1.18"):
+    if versions[0] in (b"1.15", b"1.16", b"1.18", b"1.19"):
         required = {"js/common.js": b"function adjustKeytime(s, tx)",
                     "js/main.js": b"function applyFavSort()",
                     "js/simple.js": b"adjustKeytime(stats, tx)",
@@ -134,7 +136,7 @@ with zipfile.ZipFile(target.with_name("main.zip")) as archive:
         with tempfile.TemporaryDirectory() as stage:
             # Validate the new API parser with the same snapshot as the browser scripts.
             files = ["include/common.php", "js/common.js", "js/main.js", "js/simple.js"]
-            if versions[0] == b"1.18":
+            if versions[0] in (b"1.18", b"1.19"):
                 files.append("stats/stats.php")
             for rel in files:
                 archive.extract("AllScan-main/" + rel, stage)
@@ -161,8 +163,8 @@ PY
     php -l "$installer" >/dev/null
     if [[ $missing == false ]]; then
         current_version=$(sed -nE 's/^\$AllScanVersion = "(v[0-9.]+)";.*/\1/p' "$ALLSCAN_DIR/include/common.php")
-        # Preserve modded v1.06, v1.08, v1.09 and v1.14-v1.17 trees plus any backup the updater would replace.
-        if [[ $current_version == v1.01 || $current_version == v1.06 || $current_version == v1.08 || $current_version == v1.09 || $current_version == v1.14 || $current_version == v1.15 || $current_version == v1.16 || $current_version == v1.17 ]]; then
+        # Preserve modded v1.06, v1.08, v1.09 and v1.14-v1.18 trees plus any backup the updater would replace.
+        if [[ $current_version == v1.01 || $current_version == v1.06 || $current_version == v1.08 || $current_version == v1.09 || $current_version == v1.14 || $current_version == v1.15 || $current_version == v1.16 || $current_version == v1.17 || $current_version == v1.18 ]]; then
             timestamp=$(date +%Y%m%d-%H%M%S)
             pre_update_backup=$ALLSCAN_DIR.before-update-$current_version-$timestamp
             [[ ! -e $pre_update_backup ]] || {
@@ -311,8 +313,8 @@ done
 allscan_version=$(sed -nE 's/^\$AllScanVersion = "(v[0-9.]+)";.*/\1/p' "$COMMON_FILE")
 case "$allscan_version" in
     v1.01) ;;
-    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08|v1.09|v1.14|v1.15|v1.16|v1.18) [[ -f $SIMPLE_INDEX_FILE && -f $SIMPLE_JS_FILE ]] || { echo "ERROR: Required TouchGUI files are missing. No files changed." >&2; exit 1; }; [[ -f $FAVS_UTILS_FILE ]] || { echo "ERROR: Required AllScan file not found: $FAVS_UTILS_FILE" >&2; exit 1; }; [[ -f $SIMPLE_CSS_FILE ]] || { echo "ERROR: Required AllScan file not found: $SIMPLE_CSS_FILE" >&2; exit 1; } ;;
-    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08-v1.09 plus v1.14-v1.16 and v1.18; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
+    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08|v1.09|v1.14|v1.15|v1.16|v1.18|v1.19) [[ -f $SIMPLE_INDEX_FILE && -f $SIMPLE_JS_FILE ]] || { echo "ERROR: Required TouchGUI files are missing. No files changed." >&2; exit 1; }; [[ -f $FAVS_UTILS_FILE ]] || { echo "ERROR: Required AllScan file not found: $FAVS_UTILS_FILE" >&2; exit 1; }; [[ -f $SIMPLE_CSS_FILE ]] || { echo "ERROR: Required AllScan file not found: $SIMPLE_CSS_FILE" >&2; exit 1; } ;;
+    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08-v1.09 plus v1.14-v1.16 and v1.18-v1.19; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
 esac
 
 # PR #37 upstream integration guard. Check the complete feature set rather than

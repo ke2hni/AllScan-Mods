@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
+# v4 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v3 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
-"""Validate and stage the shared v1.15, v1.16 and v1.18 renderers without disturbing polling or sorting."""
+"""Validate and stage the shared v1.15, v1.16 and v1.18-v1.19 renderers without disturbing polling or sorting."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,7 +13,8 @@ import time
 
 root = Path(sys.argv[1]) / 'js'
 config = (root.parent / 'include/common.php').read_text()
-api18 = '$AllScanVersion = "v1.18";' in config
+api19 = '$AllScanVersion = "v1.19";' in config
+api18 = api19 or '$AllScanVersion = "v1.18";' in config
 timestamps = api18 or '$AllScanVersion = "v1.16";' in config
 helper = Path(__file__).with_name('timestamp-keyed.js' if timestamps else 'hybrid-keyed.js').read_text()
 marker = '// AllScan Mods hybrid Keyed v2.07'
@@ -120,10 +122,36 @@ class TxTracker {
 	const hasKeytime = activity.ktf !== undefined && activity.ktf !== null && activity.ktf !== '-';""", "index.style.backgroundColor = indexColor(activity.ktf, activity.keytime, activity.active, activity.wt);", """	setBadge(button.querySelector('.channel-keyed'), hasKeytime ? String(activity.ktf) : '-',
 		keyedColor(activity.ktf, activity.keytime));"""]
     if api18:
-        # Require David's complete v1.18 tracker. Leave the v1.16 helper byte-identical.
-        marker = '// AllScan Mods hybrid Keyed v2.12'
+        # Validate the complete tracker for each API release. Leave the v1.16 helper byte-identical.
+        marker = "// AllScan Mods hybrid Keyed " + ("v2.13" if api19 else "v2.12")
         tracker = tracker.replace('if(Number(s.keytime) > 0)',
             'if(Number(s.lastkeyup) > 0)\n\t\t\tt = Number(s.lastkeyup);\n\t\telse if(Number(s.keytime) > 0)')
+        if api19:
+            # Both views call markGap on wake or reconnect. Keep that interface and
+            # ignore counter changes spanning the gap, even after a cached poll.
+            tracker = tracker[:tracker.index('// was seen.')] + """// was seen. A change in those totals seen in a sample that follows a gap in the stats scan (see markGap(), eg. the
+// PC was asleep) could have happened at any time in the gap, so it is ignored rather than dated as recent.
+class TxTracker {
+	constructor() {
+		this.cnt = {};  // Last Tx Cnt (keyups)
+		this.tt = {};   // Last total Tx time
+		this.tim = {};  // Time of last sample
+		this.last = {}; // Time the node was last keyed
+		this.gapTime = 0; // Time of the last gap in the stats scan
+	}
+	// Call when the stats scan was interrupted at time, eg. the PC was asleep or offline
+	markGap(time) {
+		this.gapTime = time;
+	}""" + tracker[tracker.index('\n\t// Returns Tx count'):]
+            tracker = tracker.replace('txd > dt / 3)', 'txd > dt / 3 || prev < this.gapTime)').replace(
+                '(time - prev > KEYED_GAP_MAX) ? prev : ', '')
+            # Retain the native constructor and wake handler. The ten-minute
+            # threshold only labels long intervals without a reported outage.
+            constructor = tracker[tracker.index('class TxTracker'):tracker.index('\n\t// Returns Tx count')]
+            replacement = ('const KEYED_GAP_MAX = 600;\n' + constructor.replace(
+                'Time the node was last keyed', 'Last observation and uptime') +
+                replacement[replacement.index('\n\tupdate(node, s)'):])
+            helper = helper.replace('if (!reset && dt > 0)', 'if (!reset && dt > 0 && previous >= tracker.gapTime)')
         # Absolute event times stay fixed across cached reports. A newer observed
         # transmission can supersede an older server timestamp.
         fallback = 'if (stamp !== previous && raw > 0 && raw < stamp && s.keyed != 1)'
@@ -147,9 +175,9 @@ if api18:
     # Retain upstream registration fallback, HTTPS endpoint and retry timing.
     stats = root.parent / 'stats/stats.php'
     if not stats.is_file() or 'https://api.allstarlink.org/v1/stats/$n' not in stats.read_text():
-        sys.exit('ERROR: Unrecognized v1.18 stats endpoint.')
+        sys.exit('ERROR: Unrecognized AllStarLink stats endpoint.')
     changes['../stats/stats.php'] = [
-        ('$s->lastkeyup = $stats->lastkeyup;', marker + '\n\t\t$s->lastkeyup = $stats->lastkeyup ?? 0;'),
+        ('$s->lastkeyup = $stats->lastkeyup ?? 0;' if api19 else '$s->lastkeyup = $stats->lastkeyup;', marker + '\n\t\t$s->lastkeyup = $stats->lastkeyup ?? 0;'),
         ('$s->keyed = $data->keyed ?', '$s->keyed = !empty($data->keyed) ?'),
         ('max($node->regseconds, $node->reg6seconds)', 'max($node->regseconds ?? 0, $node->reg6seconds ?? 0)'),
         ('$s->status = $node->Status;', '$s->status = $node->Status ?? null;'),

@@ -1,10 +1,11 @@
+# v2.13 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v2.12 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v2.09 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # These releases share live sorting and the hybrid renderer installer.
 live_sort=false
-case "$allscan_version" in v1.15|v1.16|v1.18) live_sort=true ;; esac
+case "$allscan_version" in v1.15|v1.16|v1.18|v1.19) live_sort=true ;; esac
 # v2.08 | 2026-12-20T14:56:00-05:00 | Created by KE2HNI
 # Move only the existing control. Keep the optional Schedule expression with DTMF.
 stage_local_mon() {
@@ -721,7 +722,7 @@ if [[ $allscan_version == v1.08 || $allscan_version == v1.09 || $allscan_version
     # Earlier releases have no Keyed column.
     case "$allscan_version" in
         v1.08|v1.09|v1.14) apply_keyed_activity_live ;;
-        v1.15|v1.16|v1.18) python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" ;;
+        v1.15|v1.16|v1.18|v1.19) python3 "$MODS_DIR/lib/hybrid-keyed.py" "$ALLSCAN_DIR" ;;
 
     esac
     if [[ $live_sort == true ]]; then

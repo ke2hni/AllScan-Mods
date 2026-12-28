@@ -1,14 +1,17 @@
+// v3 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 // v2 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 // v1 | 2026-12-21T21:59:00-05:00 | Created by KE2HNI
-// Run the installed v1.16 or v1.18 tracker and renderer in isolation against real upstream JS.
+// Run the installed v1.16, v1.18 or v1.19 tracker and renderer in isolation against real upstream JS.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
 const source = process.argv[2];
-if (!source) throw Error('Pass a clean AllScan v1.16 or v1.18 directory');
+if (!source) throw Error('Pass a clean AllScan v1.16, v1.18 or v1.19 directory');
 const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'keyed-'));
 try {
-    const api18 = fs.readFileSync(path.join(source, 'include/common.php'), 'utf8').includes('v1.18');
+    const config = fs.readFileSync(path.join(source, 'include/common.php'), 'utf8');
+    const api19 = config.includes('v1.19');
+    const api18 = api19 || config.includes('v1.18');
     const files = ['include/common.php', 'js/common.js', 'js/main.js', 'js/simple.js'];
     if (api18) files.push('stats/stats.php');
     for (const file of files) {
@@ -55,7 +58,14 @@ try {
         assert.equal(sample(12, 0, {lastkeyup:1699999975, keytime:null}).ktf, '30s');
         assert.equal(sample(12, 150, {lastkeyup:1699999975, keyups:2}).ktf, '≤3m');
     }
-    console.log(api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
+    if (api19) {
+        sample(99, 0);
+        tracker.markGap(1700000100);
+        sample(99, 0, {timeAgo:105});
+        assert.equal(sample(99, 150, {keyups:3}).ktf, '3d');
+        assert.equal(sample(99, 210, {keyups:4}).ktf, '≤2m');
+    }
+    console.log(api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
 } finally {
     fs.rmSync(root, {recursive:true, force:true});
 }

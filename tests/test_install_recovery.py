@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v11 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v10 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v9 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v8 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
@@ -114,12 +115,13 @@ def check(base, source, previous, name):
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
     # v1.18 stages the API parser in the same transaction as the three views.
-    api18 = '$AllScanVersion = "v1.18";' in (source / 'include/common.php').read_text()
+    api19 = '$AllScanVersion = "v1.19";' in (source / "include/common.php").read_text()
+    api18 = api19 or '$AllScanVersion = "v1.18";' in (source / 'include/common.php').read_text()
     timestamps = '$AllScanVersion = "v1.16";' in (source / 'include/common.php').read_text()
-    version = 'v2.12' if api18 else 'v2.09' if timestamps else 'v2.07'
+    version = 'v2.13' if api19 else 'v2.12' if api18 else 'v2.09' if timestamps else 'v2.07'
     hybrid = hybrid or timestamps or api18
     if api18:
-        backup, = (target / 'stats').glob('stats.php.before-hybrid-keyed-v2.12-*')
+        backup, = (target / 'stats').glob(f'stats.php.before-hybrid-keyed-{version}-*')
         assert backup.read_bytes() == (source / 'stats/stats.php').read_bytes()
         assert 's.lastkeyup' in (target / 'js/common.js').read_text()
         if shutil.which('php'):
