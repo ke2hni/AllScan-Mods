@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v9 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 # v8 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 # v7 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 # v6 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
@@ -244,21 +245,25 @@ if api18:
 # Only migrate byte-verified, unmodified timestamp blocks from previous releases.
 legacy_blocks = {
     'v2.09': [
+        (11872, 'f1cf379a8e30f85fc579629cfe66f5030193618389ee1f730bc3e28e4145a5a9'),
         (6920, '570d2dbd933f3015f1a2f589437ea3959ebf184581ddbc0560b51d97c0e67f66'),
         (4260, '3b69c2e082b494be3f6a166a2cfe21be12596ba1470018883390f2fe05e6d1a6'),
         (5205, '19bffb056134063cca9d8925aecc0694c2be91b349111aa7ade2d2c9beae65fe'),
     ],
     'v2.12': [
+        (12102, '3b31efc380eeaf2ab5f0033a698dceff5c99f9f2d35897669cc46acf5c280510'),
         (7150, '0621bead175b2317c8784bea05ffe4dbbbedfce4f16eb4c021b2aa4958b943e0'),
         (4469, '3e8e586d577a4029aa910e148ebb5af0d8e1ad0fce23a156260b900b36f8e8ef'),
         (5414, '1502ac85efcefbb9ecd3f0bc1a8f72a9b1b03395de71004ada593368e22dc196'),
     ],
     'v2.13': [
+        (12772, '407f7031a7a3a41b3d7f79dfc756cad8557232e1ae82bd34da6a36a43d72b6be'),
         (7354, '85298d8892a9ac0ab9b07aa16481710f9ea43902cc752007cf5c42eca68763a5'),
         (4673, '517a470f25a171ea43db347d9b5192621a494c7c28c0e3cb686da670909ac1bd'),
         (5618, 'd2ca45d55f9e136723e9ce37e034606604d4bff7fd5d776ca52a303d9d1823b5'),
     ],
     'v2.14': [
+        (12772, 'd0959d9d6787d5230a6ecc42b14bda73456054def67eb8cce1471a56a9157f98'),
         (7814, '69aa5e1d36a58d5bf80821416c4657333e89d29b3595c26a424ceeefc3cd9536'),
         (5116, '6b0e4c8a7b456883e62faba91486befd5462b5439de5039ec4f4950682a5efa8'),
         (6078, 'be80b6fdc90b8aeb44d60448cb4e343df14845fa42c050372b6f52552b88da38'),
@@ -307,6 +312,16 @@ if timestamps:
         rx_hooks['main.js'].append(('const last = txTracker.last[cells[1].innerHTML];',
             """const id = cells[1].innerHTML;
 		const last = {at: Math.max(txTracker.last[id]?.at || 0, amLocal.get(id) || 0)};"""))
+# Migrate only complete, recognized render blocks. Keep the original anchors
+# for stock releases, older hybrid installs and partially restored sites.
+def snapshot_view(block):
+    if 'cells[5].title = kt.title;' in block:
+        import re
+        return re.sub(r'setStatCell\(cells\[5\], kt\.ktf, kt\.color\);\s+cells\[5\]\.title = kt\.title;',
+                      'amKeyedCell(cells[5], kt);', block)
+    return block.replace("""setBadge(badge, activity.kt.ktf, activity.kt.color);
+	if(badge) badge.title = activity.kt.title;""", 'if(badge) amKeyedCell(badge, activity.kt);')
+
 pending = {}
 for name, pairs in changes.items():
     path = stats if name == '../stats/stats.php' else root / name
@@ -316,7 +331,7 @@ for name, pairs in changes.items():
     upgrading = False
     if timestamps and name == 'common.js' and text.count(marker) == 1:
         start = text.index(marker)
-        # Recognize exact blocks from both the original and v2.15 installs.
+        # Recognize exact blocks from previous timestamp releases.
         for size, digest in legacy_blocks[marker.split()[-1]]:
             if hashlib.sha256(text[start:start + size].encode()).hexdigest() == digest:
                 text = text[:start] + pairs[0][1] + text[start + size:]
@@ -325,7 +340,16 @@ for name, pairs in changes.items():
     installed = marker in text
     if text.count(marker) > 1 or ('amHybridActivity' in text and not installed):
         sys.exit(f'ERROR: Unexpected hybrid Keyed markers in {name}.')
+    # Include both the stats renderer and the local RX / resume callbacks.
+    if name in rx_hooks:
+        for _, block in pairs + rx_hooks[name]:
+            updated = snapshot_view(block)
+            if updated != block and text.count(block) == 1:
+                text = text.replace(block, updated, 1)
+                upgrading = True
     for before, after in pairs:
+        if name in rx_hooks:
+            after = snapshot_view(after)
         if text.count(after if installed else before) != 1:
             sys.exit(f'ERROR: Unexpected or modified hybrid Keyed patch in {name}. Check backups.')
         if not installed:
@@ -333,6 +357,7 @@ for name, pairs in changes.items():
     if name in rx_hooks:
         hooked = 'AllScan Mods Local RX v2.17' in text
         for before, after in rx_hooks[name]:
+            after = snapshot_view(after)
             if text.count(after if hooked else before) != 1:
                 sys.exit(f'ERROR: Unexpected or modified hybrid Keyed patch in {name}. Check RX hooks.')
             if not hooked:
@@ -357,7 +382,7 @@ with tempfile.TemporaryDirectory() as work:
             subprocess.run(['php', '-l', stage], check=True, stdout=subprocess.DEVNULL)
         elif path.suffix == '.js' and shutil.which('node'):
             subprocess.run(['node', '--check', stage], check=True)
-        component = 'v2.17' if timestamps and path.suffix == '.js' else marker.split()[-1]
+        component = 'v2.18' if timestamps and path.suffix == '.js' else marker.split()[-1]
         backup = path.with_name(path.name + '.before-hybrid-keyed-' + component + '-' + stamp)
         if backup.exists():
             sys.exit('ERROR: Hybrid Keyed backup exists.')

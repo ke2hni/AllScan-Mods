@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.17
+# TouchGUI activity colors mod version: v2.18
+# v2.18 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
+# Keep the Keyed popup stable while live activity updates continue.
 # v2.17 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 # Integrate local RX into both timestamp views and retain connection timing.
 # v2.16 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI

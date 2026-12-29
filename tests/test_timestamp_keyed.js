@@ -1,3 +1,4 @@
+// v8 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 // v7 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 // v6 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 // v5 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
@@ -152,6 +153,9 @@ try {
     send('nodes',[a,b]);
     send('nodetimes',[{last_keyed:'00:02:08',elapsed:'09:32:39'}, blank]);
     const rx = show(rxReport,old,false);
+    // The captured string must remain stable while the next entry ages the same sample.
+    const frozen = rx.snapshot();
+    assert.match(frozen, /Report age: 48s/);
     assert.equal(rx.ktf,'2m');
     assert.match(rx.title,/Local Asterisk RX: 00:02:08/);
     assert.match(rx.title,/receiver: 5d/);
@@ -161,6 +165,10 @@ try {
     now++;
     send('nodes',[b,a]);
     const sorted = send('nodetimes',[blank,blank]);
+    assert.match(frozen, /Local Asterisk RX: 00:02:08/);
+    assert.match(rx.snapshot(), /Local Asterisk RX: 00:02:09/);
+    assert.match(rx.snapshot(), /Report age: 49s/);
+    assert.equal(rx.title, frozen);
     assert.equal(sorted[0].last_keyed,'Never');
     assert.equal(sorted[1].last_keyed,'00:02:09');
     now++;

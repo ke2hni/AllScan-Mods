@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v16 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 # v15 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 # v14 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 # v13 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
@@ -119,14 +120,14 @@ def check(base, source, previous, name):
     # A v2.10 upgrade changes the editor and card files, with recoverable originals.
     assert 'id="favoriteEditDescription" maxlength="50"' in content
     if previous and current_cards:
-        # Each changed RX script must have its own byte-identical recovery copy.
+        # Each changed snapshot script must have its own byte-identical recovery copy.
         after = snapshot(target)
         for filename in ('common.js', 'main.js', 'simple.js'):
             part = Path('js') / filename
             if after[part] != prior_tree[part]:
-                backup, = (target / 'js').glob(filename + '.before-hybrid-keyed-v2.17-*')
+                backup, = (target / 'js').glob(filename + '.before-hybrid-keyed-v2.18-*')
                 assert after.pop(backup.relative_to(target)) == prior_tree[part]
-                assert b'amBindRx' in after[part]
+                assert b"amBindRx" in after[part] and b"amKeyedCell" in after[part]
                 after[part] = prior_tree[part]
         assert after == prior_tree
     elif previous and before_layout is not None:
@@ -169,7 +170,7 @@ def check(base, source, previous, name):
         for filename in ('common.js', 'main.js', 'simple.js'):
             script = target / 'js' / filename
             assert script.read_text().count('// AllScan Mods hybrid Keyed ' + version) == 1
-            component = 'v2.17' if (timestamps or api18) else version
+            component = 'v2.18' if (timestamps or api18) else version
             assert len(list(script.parent.glob(filename + '.before-hybrid-keyed-' + component + '-*'))) == 1
         assert 'amKeyedActivity(' not in js.read_text()
         assert 'applyFavSort();' in js.read_text()

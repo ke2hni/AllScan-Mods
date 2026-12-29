@@ -123,12 +123,12 @@ def main() -> None:
     assert 'Single-line 50-character favorite Description editor v2.10.' in (ROOT / 'lib/favorite-description.py').read_text(encoding='utf-8')
 
 
-    # Current installer release marker: v2.17, updated 2026-12-29T10:07:00-05:00 by KE2HNI.
+    # Current installer release marker: v2.18, updated 2026-12-29T10:42:00-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         installer = (ROOT / filename).read_text(encoding="utf-8")
         # Check the code actually sourced by each entry point.
         installer = installer.replace('source "$MODS_DIR/lib/install-shared.sh"', (ROOT / "lib/install-shared.sh").read_text(encoding="utf-8"))
-        assert "TouchGUI activity colors mod version: v2.17" in installer
+        assert "TouchGUI activity colors mod version: v2.18" in installer
         assert 'The callsign is added automatically. 50 characters max.' in installer
         assert 'favoriteEditDescriptionHint">50 characters max.' in installer
         assert 'id="favoriteEditLabel" maxlength="50"' in installer
