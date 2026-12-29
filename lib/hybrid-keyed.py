@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v8 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 # v7 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 # v6 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 # v5 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
@@ -170,6 +171,7 @@ class TxTracker {
         # Batch updates have no highlighted scan cursor. Use the actual row.
         main16 = main16.replace('c0.style', 'cells[0].style')
         dashboard = dashboard.replace('c0.style', 'cells[0].style')
+    if api19:
         # Keep the same five-minute threshold for the summary and both views.
         helper = helper.replace('age <= 300;', 'age <= AM_RECENT;')
         helper = helper.replace('tracker.last[node].up = up;', """tracker.last[node].up = up;
@@ -180,7 +182,7 @@ const AM_RECENT = 300;
 function amRefresh(node, event, time, wt) {
     const age = Math.max(0, time - event.at);
     const timeAgo = Math.max(0, time - event.stamp);
-    return amHybridActivity({node, wt, timeAgo, keytime:event.raw}, {...event, age, stale:event.gap, live:false}, false);
+    return amHybridActivity({node, wt, timeAgo, keytime:event.raw}, {...event, age, stale:event.gap, live:false}, false, true);
 }
 """
     def adapt(view):
@@ -192,8 +194,11 @@ function amRefresh(node, event, time, wt) {
     }
 if multi:
     # The native summary and resume handlers expect numeric timestamps.
+    changes['main.js'].append(('if(last && time - last < KEYED_RECENT &&',
+        'if(last && last.at && time - last.at <= AM_RECENT &&'))
+if api19:
+    # Both wake handlers use the same hybrid formatter.
     changes['main.js'].extend([
-        ('if(last && time - last < KEYED_RECENT &&', 'if(last && last.at && time - last.at <= AM_RECENT &&'),
         ("""		const last = txTracker.last[node];
 		const info = favInfo[node];
 		if(!last || !info || isParrot(cells[2].textContent, cells[3].textContent, cells[4].textContent))
@@ -213,6 +218,8 @@ if multi:
     changes['simple.js'].append(("""		activity.keytime = Math.max(time - last, 0);
 		activity.ktf = secsToTimeUnits(activity.keytime);""", """		if(!last.at) return;
 		activity.kt = amRefresh(node, last, time, activity.wt);"""))
+if api19 and not multi:
+    wake_hooks = {name: [changes[name].pop()] for name in ('main.js','simple.js')}
 if api18:
     # Missing API properties otherwise emit PHP warnings before the JSON payload.
     # Retain upstream registration fallback, HTTPS endpoint and retry timing.
@@ -237,22 +244,69 @@ if api18:
 # Only migrate byte-verified, unmodified timestamp blocks from previous releases.
 legacy_blocks = {
     'v2.09': [
+        (6920, '570d2dbd933f3015f1a2f589437ea3959ebf184581ddbc0560b51d97c0e67f66'),
         (4260, '3b69c2e082b494be3f6a166a2cfe21be12596ba1470018883390f2fe05e6d1a6'),
         (5205, '19bffb056134063cca9d8925aecc0694c2be91b349111aa7ade2d2c9beae65fe'),
     ],
     'v2.12': [
+        (7150, '0621bead175b2317c8784bea05ffe4dbbbedfce4f16eb4c021b2aa4958b943e0'),
         (4469, '3e8e586d577a4029aa910e148ebb5af0d8e1ad0fce23a156260b900b36f8e8ef'),
         (5414, '1502ac85efcefbb9ecd3f0bc1a8f72a9b1b03395de71004ada593368e22dc196'),
     ],
     'v2.13': [
+        (7354, '85298d8892a9ac0ab9b07aa16481710f9ea43902cc752007cf5c42eca68763a5'),
         (4673, '517a470f25a171ea43db347d9b5192621a494c7c28c0e3cb686da670909ac1bd'),
         (5618, 'd2ca45d55f9e136723e9ce37e034606604d4bff7fd5d776ca52a303d9d1823b5'),
     ],
     'v2.14': [
+        (7814, '69aa5e1d36a58d5bf80821416c4657333e89d29b3595c26a424ceeefc3cd9536'),
         (5116, '6b0e4c8a7b456883e62faba91486befd5462b5439de5039ec4f4950682a5efa8'),
         (6078, 'be80b6fdc90b8aeb44d60448cb4e343df14845fa42c050372b6f52552b88da38'),
     ],
 }
+# Apply the RX listeners independently so v2.16 views upgrade in place.
+rx_hooks = {}
+if timestamps:
+    main_hook = "source.addEventListener('nodes', handleNodesEvent, false);"
+    simple_hook = "simple." + main_hook
+    main_rx = """// AllScan Mods Local RX v2.17
+	amBindRx(source, localNode, id => {
+		if(!ftbl) return;
+		for(let r=1; r<ftbl.rows.length; r++) {
+			const cells = ftbl.rows[r].cells;
+			if(cells[1].textContent.trim() !== id) continue;
+			const kt = amLocalDisplay(id, isParrot(cells[2].textContent, cells[3].textContent, cells[4].textContent));
+			if(!kt) continue;
+			const changed = cells[5].textContent !== kt.ktf;
+			cells[0].style.backgroundColor = kt.indexColor;
+			setStatCell(cells[5], kt.ktf, kt.color);
+			cells[5].title = kt.title;
+			if(changed && favSortCol === 5) SORT_RX();
+		}
+	});
+	""".replace('SORT_RX', 'scheduleFavSort' if multi else 'applyFavSort')
+    simple_rx = """// AllScan Mods Local RX v2.17
+	amBindRx(simple.source, simple.localNode, id => {
+		const ch = simple.channelByNode[id];
+		if(!ch) return;
+		const kt = amLocalDisplay(id, isParrot(ch.label, ch.name, ch.desc, ch.loc));
+		if(!kt) return;
+		ch.activity = {...ch.activity, kt};
+		const button = el.channelsGrid.querySelector('[data-node="' + id + '"]');
+		if(button) applyChannelActivity(button, ch.activity);
+	});
+	"""
+    rx_hooks['main.js'] = [(main_hook, main_rx + main_hook),
+        ("setHtml('lkey' + row, remoteNodes[row].last_keyed);",
+         "setHtml('lkey' + row, (amTimes.get(event) || remoteNodes)[row].last_keyed);")]
+    rx_hooks['simple.js'] = [(simple_hook, simple_rx + simple_hook)]
+    if api19 and not multi:
+        for name in wake_hooks:
+            rx_hooks[name].extend(wake_hooks[name])
+    if multi:
+        rx_hooks['main.js'].append(('const last = txTracker.last[cells[1].innerHTML];',
+            """const id = cells[1].innerHTML;
+		const last = {at: Math.max(txTracker.last[id]?.at || 0, amLocal.get(id) || 0)};"""))
 pending = {}
 for name, pairs in changes.items():
     path = stats if name == '../stats/stats.php' else root / name
@@ -276,6 +330,14 @@ for name, pairs in changes.items():
             sys.exit(f'ERROR: Unexpected or modified hybrid Keyed patch in {name}. Check backups.')
         if not installed:
             text = text.replace(before, after, 1)
+    if name in rx_hooks:
+        hooked = 'AllScan Mods Local RX v2.17' in text
+        for before, after in rx_hooks[name]:
+            if text.count(after if hooked else before) != 1:
+                sys.exit(f'ERROR: Unexpected or modified hybrid Keyed patch in {name}. Check RX hooks.')
+            if not hooked:
+                text = text.replace(before, after, 1)
+                upgrading = True
     if not installed or upgrading:
         pending[path] = text.replace('\n', '\r\n' if b'\r\n' in original else '\n').encode()
 
@@ -295,7 +357,7 @@ with tempfile.TemporaryDirectory() as work:
             subprocess.run(['php', '-l', stage], check=True, stdout=subprocess.DEVNULL)
         elif path.suffix == '.js' and shutil.which('node'):
             subprocess.run(['node', '--check', stage], check=True)
-        component = 'v2.16' if timestamps and path.name == 'common.js' else marker.split()[-1]
+        component = 'v2.17' if timestamps and path.suffix == '.js' else marker.split()[-1]
         backup = path.with_name(path.name + '.before-hybrid-keyed-' + component + '-' + stamp)
         if backup.exists():
             sys.exit('ERROR: Hybrid Keyed backup exists.')

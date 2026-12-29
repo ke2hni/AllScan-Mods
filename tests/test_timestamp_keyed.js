@@ -1,3 +1,4 @@
+// v7 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 // v6 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 // v5 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 // v4 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
@@ -126,6 +127,55 @@ try {
     assert.equal(restored.bound,true);
     assert.equal(report(page('/allscan/simple/'),270,100).age,432000);
     assert.equal(report(page('/allscan/'),90000,100).age,432000);
+    // Replay local RX, a temporary Never, row reordering and a new connection.
+    let now = 1800000000;
+    const events = {}, storage = new Map();
+    function view(pathname) {
+        return vm.runInNewContext(code + '\n[amBindRx, amTimes, amHybridActivity, amLocalDisplay]', {
+            location:{pathname}, Date:{now:()=>now*1000},
+            window:{addEventListener:(name, fn)=>events[name]=fn},
+            sessionStorage:{getItem:k=>storage.get(k), setItem:(k,v)=>storage.set(k,v)}
+        });
+    }
+    const [bind, times, show, display] = view('/allscan/');
+    const stream = {addEventListener:(name, fn)=>events[name]=fn};
+    bind(stream,'4000',()=>{});
+    function send(type, rows) {
+        const event = {data:JSON.stringify({4000:{remote_nodes:rows}})};
+        events[type](event);
+        return times.get(event);
+    }
+    const a = {node:'6000'}, b = {node:'7000'};
+    const rxReport = {node:a.node, timeAgo:48, keytime:432000};
+    const old = {age:432000, last:now-432000, source:'Receiver', txd:0, ttd:0};
+    const blank = {last_keyed:'Never',elapsed:'09:32:40'};
+    send('nodes',[a,b]);
+    send('nodetimes',[{last_keyed:'00:02:08',elapsed:'09:32:39'}, blank]);
+    const rx = show(rxReport,old,false);
+    assert.equal(rx.ktf,'2m');
+    assert.match(rx.title,/Local Asterisk RX: 00:02:08/);
+    assert.match(rx.title,/receiver: 5d/);
+    assert.equal(show(rxReport,old,true).ktf,'-');
+    assert.equal(show(rxReport,{...old,last:now-5,age:5},false).ktf,'5s');
+    show(rxReport,old,false);
+    now++;
+    send('nodes',[b,a]);
+    const sorted = send('nodetimes',[blank,blank]);
+    assert.equal(sorted[0].last_keyed,'Never');
+    assert.equal(sorted[1].last_keyed,'00:02:09');
+    now++;
+    assert.equal(send('nodetimes',[blank,{...blank,elapsed:'00:00:01'}])[1].last_keyed,'Never');
+    send('nodes',[]);
+    send('nodes',[a]);
+    assert.equal(send('nodetimes',[blank])[0].last_keyed,'Never');
+    assert.equal(display(a.node,false).ktf,'2m');
+    events.pagehide();
+    const [bindTouch,,,card] = view('/allscan/simple/');
+    bindTouch(stream,'4000',()=>{});
+    assert.equal(card(a.node,false).ktf,'2m');
+    assert.equal(card(b.node,false),null);
+    bindTouch(stream,'4001',()=>{});
+    assert.equal(card(a.node,false),null);
     console.log(multi ? 'v1.2' : api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
 } finally {
     fs.rmSync(root, {recursive:true, force:true});
