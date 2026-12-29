@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.13
+# TouchGUI activity colors mod version: v2.14
+# v2.14 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
+# AllScan v1.2 uses the multi-node stats API.
 # v2.13 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # Support AllScan v1.19 and retain its network recovery behavior.
 # v2.12 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
@@ -79,13 +81,13 @@ done
 allscan_version=$(sed -nE 's/^\$AllScanVersion = "(v[0-9.]+)";.*/\1/p' "$COMMON_FILE")
 case "$allscan_version" in
     v1.01) favs_source=$INDEX_FILE ;;
-    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08|v1.09|v1.14|v1.15|v1.16|v1.18|v1.19)
+    v1.02|v1.03|v1.04|v1.05|v1.06|v1.08|v1.09|v1.14|v1.15|v1.16|v1.18|v1.19|v1.2)
         [[ -f $SIMPLE_INDEX_FILE && -f $SIMPLE_JS_FILE ]] || { echo "ERROR: Required TouchGUI files are missing. No files changed." >&2; exit 1; }
         [[ -f $FAVS_UTILS_FILE ]] || { echo "ERROR: Required AllScan file not found: $FAVS_UTILS_FILE" >&2; exit 1; }
         [[ -f $SIMPLE_CSS_FILE ]] || { echo "ERROR: Required AllScan file not found: $SIMPLE_CSS_FILE" >&2; exit 1; }
         favs_source=$FAVS_UTILS_FILE
         ;;
-    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08-v1.09 plus v1.14-v1.16 and v1.18-v1.19; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
+    *) echo "ERROR: Supports AllScan v1.01-v1.06 and v1.08-v1.09 plus v1.14-v1.16 and v1.18-v1.19 and v1.2; found ${allscan_version:-unknown}. No files changed." >&2; exit 1 ;;
 esac
 
 # PR #37 upstream integration guard. Check the complete feature set rather than

@@ -1,16 +1,18 @@
+// v4 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 // v3 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 // v2 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 // v1 | 2026-12-21T21:59:00-05:00 | Created by KE2HNI
-// Run the installed v1.16, v1.18 or v1.19 tracker and renderer in isolation against real upstream JS.
+// Run the installed v1.16, v1.18, v1.19 or v1.2 tracker and renderer in isolation against real upstream JS.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
 const source = process.argv[2];
-if (!source) throw Error('Pass a clean AllScan v1.16, v1.18 or v1.19 directory');
+if (!source) throw Error('Pass a clean AllScan v1.16, v1.18, v1.19 or v1.2 directory');
 const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'keyed-'));
 try {
     const config = fs.readFileSync(path.join(source, 'include/common.php'), 'utf8');
-    const api19 = config.includes('v1.19');
+    const multi = config.includes('"v1.2"');
+    const api19 = multi || config.includes('v1.19');
     const api18 = api19 || config.includes('v1.18');
     const files = ['include/common.php', 'js/common.js', 'js/main.js', 'js/simple.js'];
     if (api18) files.push('stats/stats.php');
@@ -65,7 +67,23 @@ try {
         assert.equal(sample(99, 150, {keyups:3}).ktf, '3d');
         assert.equal(sample(99, 210, {keyups:4}).ktf, '≤2m');
     }
-    console.log(api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
+    if (multi) {
+        // One completion per batch and a five-minute window in both views.
+        const [Poller, refresh] = vm.runInNewContext(code + '\n[StatsPoller, amRefresh]');
+        let rows = 0, done = 0;
+        const poller = new Poller({onStats: () => rows++, onStatsDone: () => done++});
+        poller.start = () => {};
+        poller.handleStatsList(Array.from({length:500}, (_, node) => ({node})), 'ok');
+        assert.equal(rows, 500);
+        assert.equal(done, 1);
+        const event = tracker.last[99];
+        assert.equal(refresh(99, event, event.at + 300, false).live, true);
+        const aged = refresh(99, event, event.at + 301, false);
+        assert.equal(aged.live, false);
+        assert.equal(aged.ktf, '≤6m');
+        assert.match(aged.title, /receiver: 3d/);
+    }
+    console.log(multi ? 'v1.2' : api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
 } finally {
     fs.rmSync(root, {recursive:true, force:true});
 }

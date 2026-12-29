@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
+# v5 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v4 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v3 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
-"""Validate and stage the shared v1.15, v1.16 and v1.18-v1.19 renderers without disturbing polling or sorting."""
+"""Validate and stage the shared v1.15, v1.16, v1.18-v1.19 and v1.2 renderers without disturbing polling or sorting."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,7 +14,8 @@ import time
 
 root = Path(sys.argv[1]) / 'js'
 config = (root.parent / 'include/common.php').read_text()
-api19 = '$AllScanVersion = "v1.19";' in config
+multi = '$AllScanVersion = "v1.2";' in config
+api19 = multi or '$AllScanVersion = "v1.19";' in config
 api18 = api19 or '$AllScanVersion = "v1.18";' in config
 timestamps = api18 or '$AllScanVersion = "v1.16";' in config
 helper = Path(__file__).with_name('timestamp-keyed.js' if timestamps else 'hybrid-keyed.js').read_text()
@@ -123,7 +125,7 @@ class TxTracker {
 		keyedColor(activity.ktf, activity.keytime));"""]
     if api18:
         # Validate the complete tracker for each API release. Leave the v1.16 helper byte-identical.
-        marker = "// AllScan Mods hybrid Keyed " + ("v2.13" if api19 else "v2.12")
+        marker = "// AllScan Mods hybrid Keyed " + ("v2.14" if multi else "v2.13" if api19 else "v2.12")
         tracker = tracker.replace('if(Number(s.keytime) > 0)',
             'if(Number(s.lastkeyup) > 0)\n\t\t\tt = Number(s.lastkeyup);\n\t\telse if(Number(s.keytime) > 0)')
         if api19:
@@ -163,6 +165,23 @@ class TxTracker {
     else if (stamp !== previous && Number.isFinite(raw) && raw > 0 && raw < stamp && s.keyed != 1)""")
         helper = helper.replace("if (s.keyed == 1) event = {at:stamp, source:'Keyed at report', bound:true, up};",
                                 "if (s.keyed == 1) observe(stamp, 'Keyed at report', true);")
+    if multi:
+        # Batch updates have no highlighted scan cursor. Use the actual row.
+        main16 = main16.replace('c0.style', 'cells[0].style')
+        dashboard = dashboard.replace('c0.style', 'cells[0].style')
+        # Keep the same five-minute threshold for the summary and both views.
+        helper = helper.replace('age <= 300;', 'age <= AM_RECENT;')
+        helper = helper.replace('tracker.last[node].up = up;', """tracker.last[node].up = up;
+    Object.assign(tracker.last[node], {stamp, raw, txd:result.txd, ttd:result.ttd});""")
+        helper += r"""
+const AM_RECENT = 300;
+// Recompute from the absolute event time without creating a new observation.
+function amRefresh(node, event, time, wt) {
+    const age = Math.max(0, time - event.at);
+    const timeAgo = Math.max(0, time - event.stamp);
+    return amHybridActivity({node, wt, timeAgo, keytime:event.raw}, {...event, age, live:false}, false);
+}
+"""
     def adapt(view):
         return view.replace('v2.07', marker.split()[-1]).replace(', tx)', ', tx, parrot)')
     changes = {
@@ -170,6 +189,29 @@ class TxTracker {
         'main.js': [(main16, adapt(dashboard))],
         'simple.js': [(before, adapt(pair[1])) for before, pair in zip(touch16, simple)]
     }
+if multi:
+    # The native summary and resume handlers expect numeric timestamps.
+    changes['main.js'].extend([
+        ('if(last && time - last < KEYED_RECENT &&', 'if(last && last.at && time - last.at <= AM_RECENT &&'),
+        ("""		const last = txTracker.last[node];
+		const info = favInfo[node];
+		if(!last || !info || isParrot(cells[2].textContent, cells[3].textContent, cells[4].textContent))
+			continue;
+		const keytime = Math.max(time - last, 0);
+		const ktf = secsToTimeUnits(keytime);
+		cells[0].style.backgroundColor = indexColor(ktf, keytime, info.active, info.wt);
+		setStatCell(cells[5], ktf, keyedColor(ktf, keytime));""", """		const last = txTracker.last[node];
+		const info = favInfo[node];
+		if(!last || !last.at || !info || isParrot(cells[2].textContent, cells[3].textContent, cells[4].textContent))
+			continue;
+		const kt = amRefresh(node, last, time, info.wt);
+		cells[0].style.backgroundColor = kt.indexColor;
+		setStatCell(cells[5], kt.ktf, kt.color);
+		cells[5].title = kt.title;""")
+    ])
+    changes['simple.js'].append(("""		activity.keytime = Math.max(time - last, 0);
+		activity.ktf = secsToTimeUnits(activity.keytime);""", """		if(!last.at) return;
+		activity.kt = amRefresh(node, last, time, activity.wt);"""))
 if api18:
     # Missing API properties otherwise emit PHP warnings before the JSON payload.
     # Retain upstream registration fallback, HTTPS endpoint and retry timing.
@@ -185,6 +227,12 @@ if api18:
         ('$kt = $s->lastkeyup ? max($time - $s->lastkeyup, 0) : $s->keytime;',
          '$last = $s->lastkeyup ?? 0;\n\t$kt = ctype_digit((string)$last) && $last > 0 && $last <= $time ? $time - $last : ($s->keytime ?? null);')
     ]
+    if multi:
+        # v1.2 already defaults missing keyed values in the shared parser.
+        if '/v1/stats/multi-nodes' not in stats.read_text():
+            sys.exit('ERROR: Missing multi-node stats endpoint.')
+        changes['../stats/stats.php'][1] = (
+            '$s->keyed = ($data->keyed ?? false) ?', '$s->keyed = !empty($data->keyed) ?')
 pending = {}
 for name, pairs in changes.items():
     path = stats if name == '../stats/stats.php' else root / name

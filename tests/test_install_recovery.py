@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v12 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v11 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v10 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v9 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
@@ -45,6 +46,20 @@ $b = parseStats($reply, 10000);
 if (!$b->active || $b->lastkeyup !== 9980 || $b->keytime !== 300 || $b->timeAgo !== 5) exit(3);
 $node->Status = 'Inactive';
 if (parseStats($reply, 10000)->active) exit(4);
+"""
+    if 'function parseMultiStats(' in parser:
+        # Exercise the shared parser for active, expired and missing batch rows.
+        fixture += """
+define('STATS_ACTIVE_SECS', 600);
+$data->updated_at = '@9995';
+$data->link_count = 12;
+$data->lastkeyup = 9970;
+$row = (object)['node'=>12345, 'stats'=>$data, 'webtransceiver'=>true];
+$c = parseMultiStats($row, 10000);
+if (!$c->active || !$c->wt || $c->linkCnt !== 12 || $c->lastkeyup !== 9970 || $c->timeAgo !== 5) exit(5);
+if (parseMultiStats($row, 10596)->active) exit(6);
+$row->stats = null;
+if (parseMultiStats($row, 10000)->active) exit(7);
 """
     subprocess.run(['php'], input=fixture, text=True, check=True)
 
@@ -115,10 +130,11 @@ def check(base, source, previous, name):
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
     # v1.18 stages the API parser in the same transaction as the three views.
-    api19 = '$AllScanVersion = "v1.19";' in (source / "include/common.php").read_text()
+    multi = '$AllScanVersion = "v1.2";' in (source / "include/common.php").read_text()
+    api19 = multi or '$AllScanVersion = "v1.19";' in (source / "include/common.php").read_text()
     api18 = api19 or '$AllScanVersion = "v1.18";' in (source / 'include/common.php').read_text()
     timestamps = '$AllScanVersion = "v1.16";' in (source / 'include/common.php').read_text()
-    version = 'v2.13' if api19 else 'v2.12' if api18 else 'v2.09' if timestamps else 'v2.07'
+    version = 'v2.14' if multi else 'v2.13' if api19 else 'v2.12' if api18 else 'v2.09' if timestamps else 'v2.07'
     hybrid = hybrid or timestamps or api18
     if api18:
         backup, = (target / 'stats').glob(f'stats.php.before-hybrid-keyed-{version}-*')
