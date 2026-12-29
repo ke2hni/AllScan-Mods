@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.15
+# TouchGUI activity colors mod version: v2.16
+# v2.16 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
+# Retain observed activity across counter resets and page reloads.
 # v2.15 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 # Upgrade the shared timestamp tracker without replacing either view.
 # v2.14 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI

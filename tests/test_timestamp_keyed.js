@@ -1,3 +1,4 @@
+// v6 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 // v5 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 // v4 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 // v3 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
@@ -37,7 +38,7 @@ try {
     assert.equal(tx.color, sample(2, 0, {keytime:180}).color);
     assert.equal(tx.color, tx.indexColor);
     assert.equal(sample(1, 150, {txtime:13, timeAgo:45}).ktf, '≤4m');
-    assert.equal(sample(1, 151, {uptime:1, txtime:0}).ktf, '3d');
+    assert.equal(sample(1, 151, {uptime:1, txtime:0}).ktf, '≤4m');
     assert.equal(sample(3, 0, {keytime:0}).ktf, '-');
     assert.equal(sample(3, 61, {keytime:0, keyups:2}).ktf, '≤2m');
     assert.equal(sample(3, 1000, {keyups:3}).ktf, '≤16m');
@@ -53,7 +54,13 @@ try {
     assert.match(stale.title, /last known/);
     assert.equal(hub(340,5,3).ktf, '≤6m');
     assert.equal(hub(400,5,4).ktf, '≤2m');
-    assert.equal(hub(460,5,0,{uptime:1}).ktf, '5d');
+    assert.equal(hub(460,5,0,{uptime:1}).ktf, '≤3m');
+    // Independent counter drops and incomplete reports cannot erase activity.
+    assert.equal(hub(520,5,0,{txtime:0}).ktf, '≤4m');
+    assert.equal(hub(580,5,0,{txtime:null}).ktf, '≤5m');
+    assert.equal(hub(640,5,1).ktf, '≤6m');
+    assert.equal(hub(700,5,2).ktf, '≤2m');
+    assert.equal(hub(760,5,1).ktf, '≤3m');
     assert.equal(sample(4, 0, {keyed:1}, true).ktf, '-');
     assert.equal(sample(5, 0, {keyed:1}).ktf, '≤5s');
     assert.equal(sample(5, 0, {keyed:1,timeAgo:61}).color, 'hsl(0,100%,18%)');
@@ -95,6 +102,30 @@ try {
         assert.equal(aged.ktf, '≤6m');
         assert.match(aged.title, /receiver: 3d/);
     }
+    // Recreate a page with the same session, without restoring delta counters.
+    const cache = new Map();
+    let save;
+    function page(pathname) {
+        return vm.runInNewContext(code + '\nnew TxTracker()', {
+            location:{pathname}, window:{addEventListener(type, callback) {
+                if (type === 'pagehide') save = callback;
+            }},
+            sessionStorage:{getItem:key=>cache.get(key), setItem:(key,val)=>cache.set(key,val)}
+        });
+    }
+    const report = (t, dt, keyups) => t.update('88', {node:'88', active:1, keytime:432000,
+        time:1700000000+dt, timeAgo:5, keyups, txtime:10, uptime:5000+dt});
+    const first = page('/allscan/');
+    report(first,0,10);
+    assert.equal(report(first,150,11).age,155);
+    assert.equal(report(first,210,9).age,215);
+    save();
+    const restored = report(page('/allscan/'),270,100);
+    assert.equal(restored.age,275);
+    assert.equal(restored.txd,0);
+    assert.equal(restored.bound,true);
+    assert.equal(report(page('/allscan/simple/'),270,100).age,432000);
+    assert.equal(report(page('/allscan/'),90000,100).age,432000);
     console.log(multi ? 'v1.2' : api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
 } finally {
     fs.rmSync(root, {recursive:true, force:true});

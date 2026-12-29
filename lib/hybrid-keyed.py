@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v7 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
 # v6 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 # v5 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v4 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
@@ -165,8 +166,6 @@ class TxTracker {
     if (/^\d+$/.test(String(s.lastkeyup)) && Number.isSafeInteger(last) && last > 0 && last <= stamp + lag)
         observe(last, 'AllStarLink lastkeyup', false);
     else if (stamp !== previous && Number.isFinite(raw) && raw > 0 && raw < stamp && s.keyed != 1)""")
-        helper = helper.replace("if (s.keyed == 1) event = {at:stamp, source:'Keyed at report', bound:true, up};",
-                                "if (s.keyed == 1) observe(stamp, 'Keyed at report', true);")
     if multi:
         # Batch updates have no highlighted scan cursor. Use the actual row.
         main16 = main16.replace('c0.style', 'cells[0].style')
@@ -237,10 +236,22 @@ if api18:
             '$s->keyed = ($data->keyed ?? false) ?', '$s->keyed = !empty($data->keyed) ?')
 # Only migrate byte-verified, unmodified timestamp blocks from previous releases.
 legacy_blocks = {
-    'v2.09': (4260, '3b69c2e082b494be3f6a166a2cfe21be12596ba1470018883390f2fe05e6d1a6'),
-    'v2.12': (4469, '3e8e586d577a4029aa910e148ebb5af0d8e1ad0fce23a156260b900b36f8e8ef'),
-    'v2.13': (4673, '517a470f25a171ea43db347d9b5192621a494c7c28c0e3cb686da670909ac1bd'),
-    'v2.14': (5116, '6b0e4c8a7b456883e62faba91486befd5462b5439de5039ec4f4950682a5efa8'),
+    'v2.09': [
+        (4260, '3b69c2e082b494be3f6a166a2cfe21be12596ba1470018883390f2fe05e6d1a6'),
+        (5205, '19bffb056134063cca9d8925aecc0694c2be91b349111aa7ade2d2c9beae65fe'),
+    ],
+    'v2.12': [
+        (4469, '3e8e586d577a4029aa910e148ebb5af0d8e1ad0fce23a156260b900b36f8e8ef'),
+        (5414, '1502ac85efcefbb9ecd3f0bc1a8f72a9b1b03395de71004ada593368e22dc196'),
+    ],
+    'v2.13': [
+        (4673, '517a470f25a171ea43db347d9b5192621a494c7c28c0e3cb686da670909ac1bd'),
+        (5618, 'd2ca45d55f9e136723e9ce37e034606604d4bff7fd5d776ca52a303d9d1823b5'),
+    ],
+    'v2.14': [
+        (5116, '6b0e4c8a7b456883e62faba91486befd5462b5439de5039ec4f4950682a5efa8'),
+        (6078, 'be80b6fdc90b8aeb44d60448cb4e343df14845fa42c050372b6f52552b88da38'),
+    ],
 }
 pending = {}
 for name, pairs in changes.items():
@@ -251,10 +262,12 @@ for name, pairs in changes.items():
     upgrading = False
     if timestamps and name == 'common.js' and text.count(marker) == 1:
         start = text.index(marker)
-        size, digest = legacy_blocks[marker.split()[-1]]
-        if hashlib.sha256(text[start:start + size].encode()).hexdigest() == digest:
-            text = text[:start] + pairs[0][1] + text[start + size:]
-            upgrading = True
+        # Recognize exact blocks from both the original and v2.15 installs.
+        for size, digest in legacy_blocks[marker.split()[-1]]:
+            if hashlib.sha256(text[start:start + size].encode()).hexdigest() == digest:
+                text = text[:start] + pairs[0][1] + text[start + size:]
+                upgrading = True
+                break
     installed = marker in text
     if text.count(marker) > 1 or ('amHybridActivity' in text and not installed):
         sys.exit(f'ERROR: Unexpected hybrid Keyed markers in {name}.')
@@ -282,7 +295,7 @@ with tempfile.TemporaryDirectory() as work:
             subprocess.run(['php', '-l', stage], check=True, stdout=subprocess.DEVNULL)
         elif path.suffix == '.js' and shutil.which('node'):
             subprocess.run(['node', '--check', stage], check=True)
-        component = 'v2.15' if timestamps and path.name == 'common.js' else marker.split()[-1]
+        component = 'v2.16' if timestamps and path.name == 'common.js' else marker.split()[-1]
         backup = path.with_name(path.name + '.before-hybrid-keyed-' + component + '-' + stamp)
         if backup.exists():
             sys.exit('ERROR: Hybrid Keyed backup exists.')
