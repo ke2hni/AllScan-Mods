@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.14
+# TouchGUI activity colors mod version: v2.15
+# v2.15 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
+# Upgrade the shared timestamp tracker without replacing either view.
 # v2.14 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # AllScan v1.2 uses the multi-node stats API.
 # v2.13 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI

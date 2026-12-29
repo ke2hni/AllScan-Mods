@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v13 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 # v12 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v11 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v10 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
@@ -116,7 +117,15 @@ def check(base, source, previous, name):
     # A v2.10 upgrade changes the editor and card files, with recoverable originals.
     assert 'id="favoriteEditDescription" maxlength="50"' in content
     if previous and current_cards:
-        assert snapshot(target) == prior_tree
+        # A v2.14 migration may change only common.js and create its exact backup.
+        after = snapshot(target)
+        common = Path('js/common.js')
+        if after[common] != prior_tree[common]:
+            backup, = (target / 'js').glob('common.js.before-hybrid-keyed-v2.15-*')
+            assert after.pop(backup.relative_to(target)) == prior_tree[common]
+            assert b'last known, stale report' in after[common]
+            after[common] = prior_tree[common]
+        assert after == prior_tree
     elif previous and before_layout is not None:
         after = snapshot(target)
         changed = {k for k in before_layout if after[k] != before_layout[k]}
@@ -157,7 +166,8 @@ def check(base, source, previous, name):
         for filename in ('common.js', 'main.js', 'simple.js'):
             script = target / 'js' / filename
             assert script.read_text().count('// AllScan Mods hybrid Keyed ' + version) == 1
-            assert len(list(script.parent.glob(filename + '.before-hybrid-keyed-' + version + '-*'))) == 1
+            component = 'v2.15' if filename == 'common.js' and (timestamps or api18) else version
+            assert len(list(script.parent.glob(filename + '.before-hybrid-keyed-' + component + '-*'))) == 1
         assert 'amKeyedActivity(' not in js.read_text()
         assert 'applyFavSort();' in js.read_text()
     else:

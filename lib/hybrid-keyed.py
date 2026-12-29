@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
+# v6 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 # v5 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v4 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v3 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
 """Validate and stage the shared v1.15, v1.16, v1.18-v1.19 and v1.2 renderers without disturbing polling or sorting."""
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -124,7 +126,7 @@ class TxTracker {
 	const hasKeytime = activity.ktf !== undefined && activity.ktf !== null && activity.ktf !== '-';""", "index.style.backgroundColor = indexColor(activity.ktf, activity.keytime, activity.active, activity.wt);", """	setBadge(button.querySelector('.channel-keyed'), hasKeytime ? String(activity.ktf) : '-',
 		keyedColor(activity.ktf, activity.keytime));"""]
     if api18:
-        # Validate the complete tracker for each API release. Leave the v1.16 helper byte-identical.
+        # Validate the complete tracker for each API release. Preserve the native gap interface where available.
         marker = "// AllScan Mods hybrid Keyed " + ("v2.14" if multi else "v2.13" if api19 else "v2.12")
         tracker = tracker.replace('if(Number(s.keytime) > 0)',
             'if(Number(s.lastkeyup) > 0)\n\t\t\tt = Number(s.lastkeyup);\n\t\telse if(Number(s.keytime) > 0)')
@@ -179,7 +181,7 @@ const AM_RECENT = 300;
 function amRefresh(node, event, time, wt) {
     const age = Math.max(0, time - event.at);
     const timeAgo = Math.max(0, time - event.stamp);
-    return amHybridActivity({node, wt, timeAgo, keytime:event.raw}, {...event, age, live:false}, false);
+    return amHybridActivity({node, wt, timeAgo, keytime:event.raw}, {...event, age, stale:event.gap, live:false}, false);
 }
 """
     def adapt(view):
@@ -233,11 +235,26 @@ if api18:
             sys.exit('ERROR: Missing multi-node stats endpoint.')
         changes['../stats/stats.php'][1] = (
             '$s->keyed = ($data->keyed ?? false) ?', '$s->keyed = !empty($data->keyed) ?')
+# Only migrate byte-verified, unmodified timestamp blocks from previous releases.
+legacy_blocks = {
+    'v2.09': (4260, '3b69c2e082b494be3f6a166a2cfe21be12596ba1470018883390f2fe05e6d1a6'),
+    'v2.12': (4469, '3e8e586d577a4029aa910e148ebb5af0d8e1ad0fce23a156260b900b36f8e8ef'),
+    'v2.13': (4673, '517a470f25a171ea43db347d9b5192621a494c7c28c0e3cb686da670909ac1bd'),
+    'v2.14': (5116, '6b0e4c8a7b456883e62faba91486befd5462b5439de5039ec4f4950682a5efa8'),
+}
 pending = {}
 for name, pairs in changes.items():
     path = stats if name == '../stats/stats.php' else root / name
     original = path.read_bytes()
     text = original.decode().replace('\r\n', '\n')
+    # The view and PHP patches retain their original component versions.
+    upgrading = False
+    if timestamps and name == 'common.js' and text.count(marker) == 1:
+        start = text.index(marker)
+        size, digest = legacy_blocks[marker.split()[-1]]
+        if hashlib.sha256(text[start:start + size].encode()).hexdigest() == digest:
+            text = text[:start] + pairs[0][1] + text[start + size:]
+            upgrading = True
     installed = marker in text
     if text.count(marker) > 1 or ('amHybridActivity' in text and not installed):
         sys.exit(f'ERROR: Unexpected hybrid Keyed markers in {name}.')
@@ -246,7 +263,7 @@ for name, pairs in changes.items():
             sys.exit(f'ERROR: Unexpected or modified hybrid Keyed patch in {name}. Check backups.')
         if not installed:
             text = text.replace(before, after, 1)
-    if not installed:
+    if not installed or upgrading:
         pending[path] = text.replace('\n', '\r\n' if b'\r\n' in original else '\n').encode()
 
 if '--check' in sys.argv:
@@ -265,7 +282,8 @@ with tempfile.TemporaryDirectory() as work:
             subprocess.run(['php', '-l', stage], check=True, stdout=subprocess.DEVNULL)
         elif path.suffix == '.js' and shutil.which('node'):
             subprocess.run(['node', '--check', stage], check=True)
-        backup = path.with_name(path.name + '.before-hybrid-keyed-' + marker.split()[-1] + '-' + stamp)
+        component = 'v2.15' if timestamps and path.name == 'common.js' else marker.split()[-1]
+        backup = path.with_name(path.name + '.before-hybrid-keyed-' + component + '-' + stamp)
         if backup.exists():
             sys.exit('ERROR: Hybrid Keyed backup exists.')
         backups[path] = backup

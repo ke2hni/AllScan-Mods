@@ -1,3 +1,4 @@
+// v5 | 2026-12-28T23:40:00-05:00 | Created by KE2HNI
 // v4 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 // v3 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 // v2 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
@@ -41,7 +42,18 @@ try {
     assert.equal(sample(3, 61, {keytime:0, keyups:2}).ktf, '≤2m');
     assert.equal(sample(3, 1000, {keyups:3}).ktf, '≤16m');
     assert.equal(sample(3, 1001, {keyed:1, timeAgo:181}).color, null);
-    assert.equal(sample(3, 1010, {keyups:4}).ktf, '3d');
+    assert.equal(sample(3, 1190, {keyups:4}).ktf, '≤19m');
+    // A five-day receiver age cannot replace a more recent observed keyup.
+    const hub = (time, lag, keys, extra={}) => sample(88, time, {keytime:432000, timeAgo:lag, keyups:keys, ...extra});
+    assert.equal(hub(0,5,1).ktf, '5d');
+    assert.equal(hub(150,5,2).ktf, '≤3m');
+    const stale = hub(150,181,2);
+    assert.equal(stale.ktf, '≤6m');
+    assert.equal(stale.color, null);
+    assert.match(stale.title, /last known/);
+    assert.equal(hub(340,5,3).ktf, '≤6m');
+    assert.equal(hub(400,5,4).ktf, '≤2m');
+    assert.equal(hub(460,5,0,{uptime:1}).ktf, '5d');
     assert.equal(sample(4, 0, {keyed:1}, true).ktf, '-');
     assert.equal(sample(5, 0, {keyed:1}).ktf, '≤5s');
     assert.equal(sample(5, 0, {keyed:1,timeAgo:61}).color, 'hsl(0,100%,18%)');
