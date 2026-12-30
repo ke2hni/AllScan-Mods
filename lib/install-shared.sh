@@ -1,3 +1,4 @@
+# v2.19 | 2026-12-29T20:16:00-05:00 | Created by KE2HNI
 # v2.14 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v2.13 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 # v2.12 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
@@ -273,7 +274,9 @@ PY
 apply_favorite_description_live() (
     # Check every layer so restoring a single file repairs its card support.
     # A restored pre-Description main.js needs repair even when PHP and CSS match.
-    if grep -Fq 'data-fav-card=' "$INDEX_FILE" &&
+    if grep -Fq 'amSavedOrder' "$JS_FILE" &&
+       grep -Fq '$amKeepOrder' "$INDEX_FILE" &&
+       grep -Fq 'data-fav-card=' "$INDEX_FILE" &&
        grep -Fq 'id="favoriteEditCard" maxlength="20"' "$VIEW_FILE" &&
        grep -Fq 'rnode.dataset.amCard' "$JS_FILE" &&
        grep -Fq 'amCardOverrides' "$FAVS_UTILS_FILE" &&
@@ -324,7 +327,7 @@ apply_favorite_description_live() (
         if cmp -s "${originals[$i]}" "${staged[$i]}"; then continue; fi
         # A rapid upgrade or repair may share a second with an existing backup.
         timestamp=$(date +%Y%m%d-%H%M%S-%N)
-        backups[$i]=${originals[$i]}.before-favorite-description-v2.11-$timestamp
+        backups[$i]=${originals[$i]}.before-favorite-description-v2.19-$timestamp
         [[ ! -e ${backups[$i]} ]] || { rm -rf -- "$work_dir"; echo "ERROR: Description backup path already exists; no files changed." >&2; return 1; }
     done
     for i in "${!originals[@]}"; do

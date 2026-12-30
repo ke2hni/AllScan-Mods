@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v2.19 | 2026-12-29T20:16:00-05:00 | Created by KE2HNI
 # v2.11 | 2026-12-21T23:54:00-05:00 | Created by KE2HNI
 # v2.10 | 2026-12-21T22:23:00-05:00 | Created by KE2HNI
 # v2.03 | 2026-12-17T11:27:00-05:00 | Created by KE2HNI
@@ -477,6 +478,37 @@ function amCardText(channel) {
     return page, script, style
 
 
+def preserve_order(index, js):
+    # Compare with the original input, then let PHP resolve untouched order from the file.
+    if '$amKeepOrder' not in index:
+        validation = "if(!preg_match('/^[1-9][0-9]*$/', $newOrder)) {"
+        index = replace_once(index, validation,
+            "$amKeepOrder = $newOrder === 'keep';\n\t\t\tif(!$amKeepOrder && " + validation.removeprefix("if("),
+            'favorite order validation')
+        bounds = 'if($currentOrder === null || (int)$newOrder > count($favoritePairs)) {'
+        index = replace_once(index, bounds,
+            'if($amKeepOrder) $newOrder = (string)$currentOrder;\n\t\t\t' + bounds,
+            'saved favorite position')
+    if 'amSavedOrder' not in js:
+        # Sort a detached list by the permanent # column, never the visible table.
+        start = js.index('function openFavoriteEditor() {')
+        end = js.index('nodeInput.focus();', start)
+        editor = js[start:end]
+        queries = ("document.querySelectorAll('#favs td.nodeNum')", 'favNodeCells()')
+        matches = [q for q in queries if q in editor]
+        if len(matches) != 1:
+            raise SystemExit("ERROR: Unrecognized favorite order lookup.")
+        query = matches[0]
+        ordered = "Array.from(" + query + ").sort((a, b) =>\n\t\tNumber(a.parentNode.cells[0].textContent) - Number(b.parentNode.cells[0].textContent))"
+        editor = replace_once(editor, query, ordered, 'saved favorite order')
+        js = (js[:start] + editor + "const amOrder = document.getElementById('favoriteEditOrder');\n"
+              "\tamOrder.dataset.amSavedOrder = amOrder.value;\n\t" + js[end:])
+        js = replace_once(js, "('editorder').value = newOrder;",
+            "('editorder').value = newOrder === document.getElementById('favoriteEditOrder').dataset.amSavedOrder ? 'keep' : newOrder;",
+            'explicit favorite move')
+    return index, js
+
+
 def main() -> None:
     if len(sys.argv) not in (6, 9):
         raise SystemExit("Usage: favorite-description.py INDEX_PHP VIEWUTILS_PHP MAIN_JS FAVSUTILS_PHP MAIN_CSS [SIMPLE_INDEX SIMPLE_JS SIMPLE_CSS]")
@@ -492,6 +524,7 @@ def main() -> None:
     # Stage the editor and card changes together before publishing any file.
     editor = card_editor(*changed.values())
     changed = dict(zip(changed, editor))
+    changed[index_path], changed[js_path] = preserve_order(changed[index_path], changed[js_path])
     if len(sys.argv) == 9:
         paths = list(map(Path, sys.argv[6:]))
         changed.update(zip(paths, card_display(*(path.read_text(encoding='utf-8') for path in paths))))

@@ -63,6 +63,33 @@ def main() -> None:
     integrated = ROOT.parent.parent / "integration" / "allscan"
     legacy = ROOT.parent.parent / "upstream" / "AllScan-main"
     modified = patch_fixture(integrated, migrate_120_limit=True)
+    # Run the installed editor against a table whose ninth favorite is displayed first.
+    js = modified["main.js"]
+    opening = js[js.index('function openFavoriteEditor() {'):].split('nodeInput.focus();', 1)[0]
+    submit = next(line for line in js.splitlines() if "('editorder').value =" in line)
+    subprocess.run(["node", "-"], input="""
+const fields = {};
+const $ = id => fields[id] ||= {dataset:{},focus(){},select(){}};
+const cellsByScreen = [9,1,2,3,4,5,6,7,8].map(n => ({
+    textContent:String(2000+n), parentNode:{cells:[{textContent:String(n)}]}
+}));
+const document = {getElementById:$, querySelectorAll:()=>cellsByScreen};
+const rnode = {dataset:{favoriteNode:'2009'}};
+const favNodeCells = () => cellsByScreen;
+function findSelectedFavorite(){return true;}
+function toggleFavoriteDescriptionSource(){}
+""" + opening + """
+}
+function save(newOrder) {
+""" + submit + """
+    return $('editorder').value;
+}
+openFavoriteEditor();
+const initial = $('favoriteEditOrder').value;
+if (+initial !== 9 || cellsByScreen[0].textContent !== '2009' ||
+    save(initial) !== 'keep' || save('2') !== '2') throw Error('Unexpected favorite move');
+""", text=True, check=True)
+    assert 'if($amKeepOrder) $newOrder = (string)$currentOrder;' in modified["index.php"]
     # Check the hidden editor value after both legacy and v1.08 statistics.
     slots = 3 if "Keyed" in modified["index.php"] else 2
     assert "$loc, " + "NBSP, " * slots + "$editName];" in modified["favsUtils.php"]
@@ -123,12 +150,12 @@ def main() -> None:
     assert 'Single-line 50-character favorite Description editor v2.10.' in (ROOT / 'lib/favorite-description.py').read_text(encoding='utf-8')
 
 
-    # Current installer release marker: v2.18, updated 2026-12-29T10:42:00-05:00 by KE2HNI.
+    # Current installer release marker: v2.19, updated 2026-12-29T20:16:00-05:00 by KE2HNI.
     for filename in ("allscan-mods.sh", "install-allscan-n-mods.sh"):
         installer = (ROOT / filename).read_text(encoding="utf-8")
         # Check the code actually sourced by each entry point.
         installer = installer.replace('source "$MODS_DIR/lib/install-shared.sh"', (ROOT / "lib/install-shared.sh").read_text(encoding="utf-8"))
-        assert "TouchGUI activity colors mod version: v2.18" in installer
+        assert "TouchGUI activity colors mod version: v2.19" in installer
         assert 'The callsign is added automatically. 50 characters max.' in installer
         assert 'favoriteEditDescriptionHint">50 characters max.' in installer
         assert 'id="favoriteEditLabel" maxlength="50"' in installer

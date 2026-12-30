@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# TouchGUI activity colors mod version: v2.18
+# TouchGUI activity colors mod version: v2.19
+# v2.19 | 2026-12-29T20:16:00-05:00 | Created by KE2HNI
+# Preserve saved favorite order when editing sorted lists.
 # v2.18 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 # Keep the Keyed popup stable while live activity updates continue.
 # v2.17 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI

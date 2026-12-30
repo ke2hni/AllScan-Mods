@@ -12,6 +12,13 @@
 **AllScan Mods add TouchGUI activity colors and live `Rx%` / `LCnt` values, clickable sorting for those table columns on legacy releases, an independent Disconnect before Monitor option, and grouped editable schedules for AllScan v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2. Choose the Mods-only installer or the combined AllScan updater.**
 
 <!-- v2.07 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI -->
+## Mods v2.19 — Preserve favorite order
+
+<!-- v2.19 | 2026-12-29T20:16:00-05:00 | Created by KE2HNI -->
+Edit Favorite uses saved order even when the table is sorted. Leave Order unchanged to retain the current file position, or enter a new position to move a favorite. Earlier moves require manual correction.
+
+On v2.18 run `sudo ./allscan-mods.sh` and press Ctrl+F5. To undo this upgrade restore the matching `.before-favorite-description-v2.19-*` copies of index.php and js/main.js together.
+
 ## Mods v2.18 — Keyed hover snapshots
 
 <!-- v2.18 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI -->
@@ -228,7 +235,7 @@ AllScan’s Location remains sourced from the AllStarLink database. Description 
 - Places the favorite number at the upper left, with the Rx% and LCnt values stacked below it without labels to save card space. Rx values include the `%` sign. All three color fields have rounded corners. The Rx% and LCnt value text and badges are slightly larger, with compact line spacing. Card labels and metadata share a constrained, centered text column. The bold green node/callsign line aligns with the top of the # badge and is centered with the lower rows, with a visible gap before the aqua description and white note/location lines. Landscape cards give the line 1.5ch of extra width shifted left; portrait uses the matching balanced offset. Titles shrink within readable limits, then wrap inside the same card when needed; metadata keeps its existing single-line fit. Card sizing rules and the favorite-number badge size remain unchanged. Each item in that left strip uses the same color and threshold as its matching Favorites-table column: `#` for Tx/active state, green for Rx%, and blue for LCnt. Stats no longer recolor the full card; existing TouchGUI selected/connection styling remains.
 - Preserves the existing TouchGUI connection border and footer layout. Other status messages remain unchanged.
 - Each TouchGUI card shows the existing green node/callsign line and aqua one-line description, followed by a white favorite Name. If most of the Name text substantially matches the Description or Location, the card uses Location once; when the Name fits on one line, Location appears below it as an additional white row. A repeated country suffix such as `US` when Location is `USA` is removed from the aqua Description. This reuses existing favorite fields and adds no saved field. Description and note text fit responsively and can wrap within the card. For this test, the grid's minimum card width grows by `5ch` on desktop and narrow screens; the existing minimum card height is unchanged. The aqua description line sits 2px higher and shifts left by `0.5ch` to center it within the right column. Version 1.82 lowered the white note block 2px and added a small line gap; v1.83 adds 2px more space between white lines and lowers the block another 2px. Versions 1.84 and 1.85 tested Arial and Tahoma on the white text; v1.86 restores the original inherited Verdana-based font. Version 1.87 uses a 16px line box for wrapped white text and a 1px Name-to-Location gap to make the spacing more consistent across cards. Green and aqua rows keep their existing font styling. Aqua descriptions retain their responsive sizing up to 18px and scale down to 13px. White note/location text retains its responsive sizing. The green-to-aqua gap is reduced by 3px. A small fit buffer and bounded horizontal scaling keep near-fit descriptions on one line; scaled text can paint beyond its unscaled clipping box, while longer text still wraps. The extra width flows into the right text column.
-- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.18` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
+- The AllScan JavaScript keeps the matching-callsign cleanup and responsive card text fitting. Both shell installers show a standalone `v2.19` tag near the top. The connected banner shows the channel description followed by `(node# - callsign)` when a callsign is available; it keeps `(node#)` when it is not.
 - TouchGUI card labels and their node/callsign metadata use responsive text sizing. Long card titles shrink no smaller than 14px on larger screens or 12px on narrow screens, then wrap within the existing card width. New editor labels are limited to 50 characters. In portrait orientation only, the node/callsign metadata may shrink to 10px to fit its single line; the existing landscape sizing remains unchanged.
 - The legacy Mods TouchGUI patch applies to AllScan v1.02-v1.04. AllScan v1.05, v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2 include these TouchGUI features upstream; v1.01 has no TouchGUI.
 - On integrated v1.03/v1.04, the installer creates timestamped backups for the TouchGUI patch. On v1.05, v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2, it verifies PR #38 and keeps the upstream TouchGUI layout. On v1.15 the shared activity calculation also updates the TouchGUI badges.
@@ -305,15 +312,15 @@ index.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, 
 include/viewUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
 js/main.js.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
 include/favsUtils.php.before-favorite-editor-label-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
-simple/index.php.before-favorite-description-v2.11-*
-js/simple.js.before-favorite-description-v2.11-*
-css/simple.css.before-favorite-description-v2.11-*
+simple/index.php.before-favorite-description-v2.19-*
+js/simple.js.before-favorite-description-v2.19-*
+css/simple.css.before-favorite-description-v2.19-*
 index.php.before-manage-favorites-v2.11-*
-index.php.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
-include/viewUtils.php.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
-js/main.js.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
-include/favsUtils.php.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
-css/main.css.before-favorite-description-v2.11-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
+index.php.before-favorite-description-v2.19-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
+include/viewUtils.php.before-favorite-description-v2.19-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
+js/main.js.before-favorite-description-v2.19-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
+include/favsUtils.php.before-favorite-description-v2.19-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
+css/main.css.before-favorite-description-v2.19-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
 include/favsUtils.php.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
 css/main.css.before-favorites-name-v1.90-YYYYMMDD-HHMMSS (integrated v1.03-v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 and v1.2)
 css/simple.css.before-touchgui-activity-YYYYMMDD-HHMMSS (integrated v1.03 and v1.04; not created on v1.05, v1.06, v1.08–v1.09, v1.14–v1.16, v1.18–v1.19 or v1.2)
@@ -523,6 +530,7 @@ The Favorites editor, page layout, Save & Close workflow, validation, backups, A
 
 | Version | Changes |
 |:--|:--|
+| v2.19 | Preserve favorite order on edits in sorted tables. |
 | v2.18 | Freeze the Keyed popup on hover while activity continues updating. |
 | v2.17 | Local RX in Favorites and TouchGUI, with Received retention per connection. |
 | v2.16 | Preserve Keyed observations across counter resets and same-tab reloads. |

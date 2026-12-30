@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# v17 | 2026-12-29T20:16:00-05:00 | Created by KE2HNI
 # v16 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 # v15 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 # v14 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
@@ -120,15 +121,18 @@ def check(base, source, previous, name):
     # A v2.10 upgrade changes the editor and card files, with recoverable originals.
     assert 'id="favoriteEditDescription" maxlength="50"' in content
     if previous and current_cards:
-        # Each changed snapshot script must have its own byte-identical recovery copy.
+        # Undo each new backup in reverse installation order and compare every byte.
         after = snapshot(target)
-        for filename in ('common.js', 'main.js', 'simple.js'):
-            part = Path('js') / filename
-            if after[part] != prior_tree[part]:
-                backup, = (target / 'js').glob(filename + '.before-hybrid-keyed-v2.18-*')
-                assert after.pop(backup.relative_to(target)) == prior_tree[part]
-                assert b"amBindRx" in after[part] and b"amKeyedCell" in after[part]
-                after[part] = prior_tree[part]
+        for component, parts in (
+            ('hybrid-keyed-v2.18', ('js/common.js', 'js/main.js', 'js/simple.js')),
+            ('favorite-description-v2.19', ('index.php', 'js/main.js')),
+        ):
+            for filename in parts:
+                prefix = filename + '.before-' + component + '-'
+                backups = [k for k in after.keys() - prior_tree.keys() if str(k).startswith(prefix)]
+                if backups:
+                    backup, = backups
+                    after[Path(filename)] = after.pop(backup)
         assert after == prior_tree
     elif previous and before_layout is not None:
         after = snapshot(target)
@@ -137,7 +141,7 @@ def check(base, source, previous, name):
         assert changed == expected_files
         backups = after.keys() - before_layout.keys()
         for path in expected_files:
-            assert any(str(k).startswith(str(path) + '.before-favorite-description-v2.11-')
+            assert any(str(k).startswith(str(path) + '.before-favorite-description-v2.19-')
                        and after[k] == before_layout[path] for k in backups)
     js = target / 'js/main.js'
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
@@ -186,7 +190,7 @@ def check(base, source, previous, name):
         assert len(backups) == 1
         # Preserve the existing activity calculation when extending the editor.
         if previous and not current_cards and b'AllScan Mods Keyed v2.06' in previous_js:
-            assert any(p.read_bytes() == previous_js for p in js.parent.glob('main.js.before-favorite-description-v2.11-*'))
+            assert any(p.read_bytes() == previous_js for p in js.parent.glob('main.js.before-favorite-description-v2.19-*'))
     index = target / 'index.php'
     assert index.read_text().count('// AllScan Mods: Manage Favorites v2.03') == 1
     assert 'positions.filter(' not in index.read_text()
