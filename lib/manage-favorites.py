@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# v2.20 | 2027-01-01T13:26:00-05:00 | Created by KE2HNI
+# Use the multi-node stats path for AllScan v1.21 and retain upstream polling.
 # v2.14 | 2026-12-28T23:07:00-05:00 | Created by KE2HNI
 # v2.13 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 """AllScan Mods v2.12 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
@@ -24,8 +26,8 @@ end = "showFavsSelect($favsFiles, $favsFile);"
 if not all(source.count(k) == 1 for k in (start, table, end)) or not (
         0 <= source.find('if(!readOk())') < source.index(start) < source.index(table) < source.index(end)):
     # Fail closed on unexpected layouts in the reviewed Keyed releases.
-    # v1.18, v1.19 and v1.2 retain the authenticated Favorites controller.
-    if sys.argv[2] not in ("v1.08", "v1.09", "v1.14", "v1.15", "v1.16", "v1.18", "v1.19", "v1.2"):
+    # v1.18, v1.19, v1.2 and v1.21 retain the authenticated Favorites controller.
+    if sys.argv[2] not in ("v1.08", "v1.09", "v1.14", "v1.15", "v1.16", "v1.18", "v1.19", "v1.2", "v1.21"):
         print("Older controller layout. Keeping native Favorites deletion.")
         sys.exit(0)
     sys.exit("ERROR: Unexpected Favorites controller. No Manage Favorites changes made.")

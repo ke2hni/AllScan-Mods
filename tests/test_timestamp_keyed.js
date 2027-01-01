@@ -1,3 +1,5 @@
+// v9 | 2027-01-01T13:26:00-05:00 | Created by KE2HNI
+// Use the multi-node stats path for AllScan v1.21 and retain upstream polling.
 // v8 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 // v7 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 // v6 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
@@ -6,16 +8,17 @@
 // v3 | 2026-12-28T13:45:23-05:00 | Created by KE2HNI
 // v2 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 // v1 | 2026-12-21T21:59:00-05:00 | Created by KE2HNI
-// Run the installed v1.16, v1.18, v1.19 or v1.2 tracker and renderer in isolation against real upstream JS.
+// Run the installed v1.16, v1.18, v1.19, v1.2 or v1.21 tracker and renderer in isolation against real upstream JS.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
 const source = process.argv[2];
-if (!source) throw Error('Pass a clean AllScan v1.16, v1.18, v1.19 or v1.2 directory');
+if (!source) throw Error('Pass a clean AllScan v1.16, v1.18, v1.19, v1.2 or v1.21 directory');
 const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'keyed-'));
 try {
     const config = fs.readFileSync(path.join(source, 'include/common.php'), 'utf8');
-    const multi = config.includes('"v1.2"');
+    const v121 = config.includes('"v1.21"');
+    const multi = v121 || config.includes('"v1.2"');
     const api19 = multi || config.includes('v1.19');
     const api18 = api19 || config.includes('v1.18');
     const files = ['include/common.php', 'js/common.js', 'js/main.js', 'js/simple.js'];
@@ -91,11 +94,25 @@ try {
     if (multi) {
         // One completion per batch and a five-minute window in both views.
         const [Poller, refresh] = vm.runInNewContext(code + '\n[StatsPoller, amRefresh]');
+        const limit = vm.runInNewContext(code + '\nMAX_STATS_NODES');
+        assert.equal(limit, v121 ? 100 : 500);
+        if (v121) {
+            // Exercise the real request builder without contacting AllStarLink.
+            const ids = Array.from({length:105}, (_, i) => String(2000+i));
+            let sent;
+            const Batch = vm.runInNewContext(code + '\npost = (_, body) => capture(body.nodes); StatsPoller',
+                {capture: value => { sent = value; }});
+            new Batch({getNodes: () => ids}).request();
+            assert.equal(sent, ids.slice(0, 100).join(','));
+            const interval = vm.runInNewContext(code + '\ncalcMultiReqIntvl');
+            assert.equal(interval(1, 43), 5000);
+            assert.equal(interval(30, 100), 32000);
+        }
         let rows = 0, done = 0;
         const poller = new Poller({onStats: () => rows++, onStatsDone: () => done++});
         poller.start = () => {};
-        poller.handleStatsList(Array.from({length:500}, (_, node) => ({node})), 'ok');
-        assert.equal(rows, 500);
+        poller.handleStatsList(Array.from({length:limit}, (_, node) => ({node})), 'ok');
+        assert.equal(rows, limit);
         assert.equal(done, 1);
         const event = tracker.last[99];
         assert.equal(refresh(99, event, event.at + 300, false).live, true);
@@ -184,7 +201,7 @@ try {
     assert.equal(card(b.node,false),null);
     bindTouch(stream,'4001',()=>{});
     assert.equal(card(a.node,false),null);
-    console.log(multi ? 'v1.2' : api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
+    console.log(v121 ? 'v1.21' : multi ? 'v1.2' : api19 ? 'v1.19' : api18 ? 'v1.18' : 'v1.16', 'timestamps, colors, lag, reset, Parrot and sleep PASS');
 } finally {
     fs.rmSync(root, {recursive:true, force:true});
 }

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# v18 | 2027-01-01T13:26:00-05:00 | Created by KE2HNI
+# Use the multi-node stats path for AllScan v1.21 and retain upstream polling.
 # v17 | 2026-12-29T20:16:00-05:00 | Created by KE2HNI
 # v16 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 # v15 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
@@ -147,7 +149,8 @@ def check(base, source, previous, name):
     # v1.15 installs three shared-view scripts. Older versions retain v2.06.
     hybrid = '$AllScanVersion = "v1.15";' in (source / 'include/common.php').read_text()
     # v1.18 stages the API parser in the same transaction as the three views.
-    multi = '$AllScanVersion = "v1.2";' in (source / "include/common.php").read_text()
+    config = (source / "include/common.php").read_text()
+    multi = any(f'$AllScanVersion = "{v}";' in config for v in ("v1.2", "v1.21"))
     api19 = multi or '$AllScanVersion = "v1.19";' in (source / "include/common.php").read_text()
     api18 = api19 or '$AllScanVersion = "v1.18";' in (source / 'include/common.php').read_text()
     timestamps = '$AllScanVersion = "v1.16";' in (source / 'include/common.php').read_text()

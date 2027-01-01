@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# v10 | 2027-01-01T13:26:00-05:00 | Created by KE2HNI
+# Use the multi-node stats path for AllScan v1.21 and retain upstream polling.
 # v9 | 2026-12-29T10:42:00-05:00 | Created by KE2HNI
 # v8 | 2026-12-29T10:07:00-05:00 | Created by KE2HNI
 # v7 | 2026-12-29T00:20:00-05:00 | Created by KE2HNI
@@ -8,7 +10,7 @@
 # v3 | 2026-12-27T22:53:00-05:00 | Created by KE2HNI
 # v2 | 2026-12-21T21:57:00-05:00 | Created by KE2HNI
 # v1 | 2026-12-20T11:58:00-05:00 | Created by KE2HNI
-"""Validate and stage the shared v1.15, v1.16, v1.18-v1.19 and v1.2 renderers without disturbing polling or sorting."""
+"""Validate and stage the shared v1.15, v1.16, v1.18-v1.19, v1.2 and v1.21 renderers without disturbing polling or sorting."""
 import hashlib
 from pathlib import Path
 import shutil
@@ -19,7 +21,7 @@ import time
 
 root = Path(sys.argv[1]) / 'js'
 config = (root.parent / 'include/common.php').read_text()
-multi = '$AllScanVersion = "v1.2";' in config
+multi = any(f'$AllScanVersion = "{v}";' in config for v in ("v1.2", "v1.21"))
 api19 = multi or '$AllScanVersion = "v1.19";' in config
 api18 = api19 or '$AllScanVersion = "v1.18";' in config
 timestamps = api18 or '$AllScanVersion = "v1.16";' in config
